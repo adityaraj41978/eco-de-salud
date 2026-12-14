@@ -1,6 +1,7 @@
 const API_URL = "http://127.0.0.1:8000/analyze";
 
 const recordBtn = document.getElementById("recordBtn");
+const audioUpload = document.getElementById("audioUpload");
 const timerDisplay = document.getElementById("timerDisplay");
 const loadingState = document.getElementById("loadingState");
 const resultSection = document.getElementById("resultSection");
@@ -20,6 +21,23 @@ recordBtn.addEventListener("click", async () => {
     await startRecording();
   } else {
     stopRecording();
+  }
+});
+
+audioUpload?.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  try {
+    const wavBlob = file.name.toLowerCase().endsWith(".wav")
+      ? file
+      : await convertToWav(file);
+    await sendToBackend(wavBlob);
+  } catch (err) {
+    console.warn("Browser WAV conversion failed, sending raw file:", err);
+    await sendToBackend(file);
+  } finally {
+    audioUpload.value = "";
   }
 });
 
