@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco de Salud — Voice Check-Up</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Eco de Salud</h1>
+      <p class="subtitle">30-Second Voice Vital Sign Check</p>
+      <select id="languageSelect">
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Tamil">Tamil</option>
+      </select>
+    </header>
+
+    <section class="card">
+      <p id="recordingPrompt">Say "aaah" for 5 seconds, then count 1 to 20</p>
+      <div id="timerDisplay">00:30</div>
+      <button id="recordBtn">Start Recording</button>
+      <div id="loadingState" class="hidden">Analyzing your voice...</div>
+    </section>
+
+    <section id="resultSection" class="card hidden">
+      <div class="result-header">
+        <span id="statusBadge" class="badge">GREEN</span>
+        <button id="speakBtn">🔊 Speak Advice</button>
+      </div>
+      <p id="adviceText"></p>
+
+      <div class="metrics">
+        <div><span>Pitch</span><strong id="pitchVal">--</strong> Hz</div>
+        <div><span>Jitter</span><strong id="jitterVal">--</strong> %</div>
+        <div><span>Shimmer</span><strong id="shimmerVal">--</strong> %</div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+
+    <footer class="disclaimer">
+      Screening aid only, not a medical diagnosis.
+    </footer>
+  </main>
+
+  <script src="chart.js"></script>
+  <script src="mic.js"></script>
+</body>
+</html>

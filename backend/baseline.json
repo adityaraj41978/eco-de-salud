@@ -1,0 +1,15 @@
+{
+  "user": "demo_user",
+  "baseline_avg": {
+    "pitch_hz": 145.0,
+    "jitter_pct": 0.45,
+    "shimmer_pct": 2.8
+  },
+  "history": [
+    {"day": "Day -9", "pitch_hz": 144.2, "jitter_pct": 0.44, "shimmer_pct": 2.7, "status": "green"},
+    {"day": "Day -7", "pitch_hz": 146.0, "jitter_pct": 0.46, "shimmer_pct": 2.9, "status": "green"},
+    {"day": "Day -5", "pitch_hz": 145.1, "jitter_pct": 0.45, "shimmer_pct": 2.8, "status": "green"},
+    {"day": "Day -3", "pitch_hz": 144.8, "jitter_pct": 0.47, "shimmer_pct": 2.8, "status": "green"},
+    {"day": "Yesterday", "pitch_hz": 145.5, "jitter_pct": 0.44, "shimmer_pct": 2.7, "status": "green"}
+  ]
+}
