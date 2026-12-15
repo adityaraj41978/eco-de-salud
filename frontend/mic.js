@@ -1,4 +1,6 @@
-const API_BASE = window.ECO_API_BASE || "http://127.0.0.1:8000";
+const API_BASE =
+  window.ECO_API_BASE ||
+  (window.location.protocol.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000");
 const ANALYZE_URL = `${API_BASE}/analyze`;
 const ADVICE_URL = `${API_BASE}/advice`;
 const BASELINE_URL = `${API_BASE}/baseline`;
@@ -450,7 +452,7 @@ async function sendToBackend(blob) {
     }
     speakAdvice(cleanedAdvice);
   } catch (err) {
-    alert("Backend error: check your uvicorn terminal.");
+    alert("Backend error: check your server terminal.");
     console.error(err);
   } finally {
     loadingState?.classList.add("hidden");
