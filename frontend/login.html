@@ -84,6 +84,7 @@
     };
   </script>
   <style>
+    /* Root font scaling for one-tap A/A+ elder accessibility */
     html {
       font-size: 100%;
       transition: font-size 0.15s ease, background-color 0.2s ease, color 0.2s ease;
@@ -105,6 +106,7 @@
       transform-origin: center;
     }
 
+    /* Dynamic layered botanical linen & acoustic aura background */
     .ambient-backdrop {
       position: fixed;
       inset: 0;
@@ -174,6 +176,7 @@
       background-image: radial-gradient(rgba(184, 206, 195, 0.22) 1px, transparent 1px);
     }
 
+    /* Subtle top acoustic reactivity aura driven by mic level during voice check */
     #acousticAuraCanvas {
       position: fixed;
       top: 0;
@@ -205,6 +208,7 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between bg-linen-50 dark:bg-nocturne-950 text-slateink-900 dark:text-ivory-100 antialiased selection:bg-eucalyptus-200 dark:selection:bg-nocturne-600 selection:text-pine-900 dark:selection:text-ivory-100 relative">
 
+  <!-- Dynamic Botanical & Acoustic Background Layer -->
   <div class="ambient-backdrop" aria-hidden="true">
     <div class="ambient-orb-pine animate-drift-slow"></div>
     <div class="ambient-orb-terracotta animate-drift-reverse"></div>
@@ -212,11 +216,13 @@
   </div>
   <canvas id="acousticAuraCanvas" aria-hidden="true"></canvas>
 
-  <!-- Top Navigation Bar -->
+  <!-- Top Navigation Bar with Brand, Light/Dark Toggle, A/A+ Text Size Toggle, and Language Selector -->
   <header class="w-full border-b border-linen-200/90 dark:border-nocturne-700 bg-linen-50/85 dark:bg-nocturne-950/85 backdrop-blur-md sticky top-0 z-30 relative">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
       <a href="#top" class="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 rounded-xl p-1">
         <div class="w-11 h-11 rounded-2xl bg-pine-800 dark:bg-nocturne-700 flex items-center justify-center shadow-sm text-linen-50 shrink-0 ring-1 ring-pine-600/30 dark:ring-emerald-500/30">
+          <!-- Acoustic Echo Logo SVG -->
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v18" />
             <path d="M8 7v10" />
@@ -231,7 +237,9 @@
         </div>
       </a>
 
+      <!-- Right Controls: Light/Dark Toggle + One-Tap A/A+ Text Size Toggle + Language Selector -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- Light / Dark Theme Toggle -->
         <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false"
           title="Switch between Light and Dark mode"
           class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-linen-100 dark:bg-nocturne-800 hover:bg-linen-200/80 dark:hover:bg-nocturne-700 border border-linen-200 dark:border-nocturne-600 text-slateink-900 dark:text-ivory-100 font-semibold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 shadow-xs">
@@ -241,6 +249,7 @@
           <span id="themeToggleLabel" class="text-xs font-semibold">Dark Mode</span>
         </button>
 
+        <!-- One-Tap A / A+ Text Size Control -->
         <button type="button" id="textSizeBtn" onclick="toggleTextSize()" aria-pressed="false"
           title="Enlarge all text in one tap"
           class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-linen-100 dark:bg-nocturne-800 hover:bg-linen-200/80 dark:hover:bg-nocturne-700 border border-linen-200 dark:border-nocturne-600 text-slateink-900 dark:text-ivory-100 font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 shadow-xs">
@@ -248,6 +257,7 @@
           <span id="textSizeLabel" class="text-xs font-semibold text-pine-800 dark:text-ivory-200">Larger Text</span>
         </button>
 
+        <!-- Language Selector -->
         <div class="flex items-center gap-2" role="group" aria-label="Language selection">
           <span class="hidden md:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-slateink-700 dark:text-ivory-300 mr-1">
             <svg class="w-4 h-4 mr-1 text-pine-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -265,19 +275,23 @@
             <button type="button" onclick="setLanguage('ta')" data-lang="ta" class="lang-btn px-3 py-2 text-sm font-semibold rounded-xl transition-all text-slateink-800 dark:text-ivory-200 hover:bg-linen-200/70 dark:hover:bg-nocturne-700">
               தமிழ்
             </button>
+            <button type="button" onclick="setLanguage('te')" data-lang="te" class="lang-btn px-3 py-2 text-sm font-semibold rounded-xl transition-all text-slateink-800 dark:text-ivory-200 hover:bg-linen-200/70 dark:hover:bg-nocturne-700">
+              తెలుగు
+            </button>
           </div>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Main Split-Screen Content -->
+  <!-- Main Content Area: Split Screen on Desktop, Stacked on Mobile -->
   <main class="flex-grow flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative z-10">
     <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
       <!-- Left Panel: Calming Acoustic Visual & Core Value Propositions -->
       <section class="lg:col-span-6 space-y-6 order-2 lg:order-1">
         <div class="rounded-3xl bg-eucalyptus-100/85 dark:bg-nocturne-900/90 backdrop-blur-sm border border-eucalyptus-200 dark:border-nocturne-700 p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <!-- Status Badges -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-nocturne-800 text-pine-800 dark:text-ivory-100 text-xs sm:text-sm font-semibold border border-eucalyptus-200 dark:border-nocturne-600 shadow-xs">
               <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500 dark:bg-terracotta-400 animate-pulse"></span>
@@ -288,6 +302,7 @@
             </span>
           </div>
 
+          <!-- Animated Soundwave Motif -->
           <div class="my-6 py-6 px-4 rounded-2xl bg-linen-50/95 dark:bg-nocturne-800/90 border border-eucalyptus-200/80 dark:border-nocturne-700 flex flex-col items-center justify-center shadow-xs">
             <svg class="w-full max-w-xs h-20 text-pine-600 dark:text-emerald-400" viewBox="0 0 260 80" fill="none" aria-label="Gentle acoustic voice wave illustration">
               <rect class="wave-bar animate-wave-slow" x="14" y="28" width="6" height="24" rx="3" fill="#74B495" />
@@ -318,6 +333,7 @@
             Built for elders and individuals to track respiratory, neurological, and mood shifts gently from any phone using their own 30-day voice baseline.
           </p>
 
+          <!-- Three Core Value Propositions -->
           <div class="mt-6 space-y-3.5">
             <div class="flex items-start gap-3.5 bg-linen-50/90 dark:bg-nocturne-800/85 p-3.5 rounded-2xl border border-eucalyptus-200/80 dark:border-nocturne-700">
               <div class="w-9 h-9 rounded-xl bg-eucalyptus-100 dark:bg-nocturne-700 text-pine-800 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 border border-eucalyptus-200 dark:border-nocturne-600">
@@ -327,7 +343,7 @@
               </div>
               <div>
                 <h2 id="vp1Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">30-Second Guided Voice Note</h2>
-                <p id="vp1Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Computes fundamental pitch (Hz), jitter, shimmer, and vocal strain severity.</p>
+                <p id="vp1Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Computes fundamental pitch (f0), breath pause ratio, pitch spread, and voiced cadence locally.</p>
               </div>
             </div>
 
@@ -338,7 +354,7 @@
                 </svg>
               </div>
               <div>
-                <h2 id="vp2Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">Your Own Personal Baseline</h2>
+                <h2 id="vp2Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">Your Own 30-Day Personal Baseline</h2>
                 <p id="vp2Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Compares changes against your own voice over time—never a generic cut-off.</p>
               </div>
             </div>
@@ -351,14 +367,14 @@
               </div>
               <div>
                 <h2 id="vp3Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">Spoken & Written in Local Languages</h2>
-                <p id="vp3Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Carries your chosen language, theme, and large-text setting straight into the check-up app.</p>
+                <p id="vp3Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Remembers your chosen language, role, theme, and large-text setting automatically on every visit.</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Right Panel: Sign-In Card Connected to index.html -->
+      <!-- Right Panel: Accessible Sign-In Card & Real On-Device Voice Check -->
       <section class="lg:col-span-6 order-1 lg:order-2">
         <div class="bg-linen-50/95 dark:bg-nocturne-900/95 backdrop-blur-md rounded-3xl border border-linen-200 dark:border-nocturne-700 shadow-xl shadow-pine-900/5 dark:shadow-black/40 p-6 sm:p-8 lg:p-10">
 
@@ -369,7 +385,8 @@
             <button type="button" onclick="hideBanner()" class="text-xs font-semibold underline opacity-80 hover:opacity-100">Dismiss</button>
           </div>
 
-          <div id="signInContainer">
+          <!-- SIGN-IN VIEW -->
+            <!-- Sign-In Heading -->
             <div class="mb-6">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="welcomeHeading" class="text-2xl sm:text-3xl font-bold text-pine-900 dark:text-ivory-100">Welcome!</h2>
@@ -377,9 +394,10 @@
                   Preferences Restored
                 </span>
               </div>
-              <p id="welcomeSubheading" class="text-base text-slateink-700 dark:text-ivory-300 mt-1.5">Sign in to your Individual account to open your voice check-up.</p>
+              <p id="welcomeSubheading" class="text-base text-slateink-700 dark:text-ivory-300 mt-1.5">Sign in to your Individual account to start your voice check-up.</p>
             </div>
 
+            <!-- Single Unified Individual Badge -->
             <div id="individualModeBadge" class="mb-5 px-4 py-3 rounded-2xl bg-eucalyptus-100/80 dark:bg-nocturne-800 border border-eucalyptus-200 dark:border-nocturne-600 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
                 <svg class="w-4 h-4 text-pine-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -394,6 +412,7 @@
               </span>
             </div>
 
+            <!-- Sign-In / Register Form with Username & Password -->
             <form id="signInForm" onsubmit="handleSignIn(event)" class="space-y-5" novalidate>
               <div>
                 <div class="flex items-center justify-between mb-2">
@@ -431,13 +450,15 @@
                   class="w-full px-4 py-3.5 text-base font-medium rounded-2xl border border-linen-200 dark:border-nocturne-600 bg-white dark:bg-nocturne-800 text-slateink-900 dark:text-ivory-100 placeholder-slate-400 dark:placeholder-ivory-300/50 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 focus:border-pine-600 transition-all" />
               </div>
 
+              <!-- Consent Checkbox -->
               <label class="flex items-start gap-3 p-3 rounded-2xl bg-linen-100/80 dark:bg-nocturne-800/80 border border-linen-200 dark:border-nocturne-700 cursor-pointer select-none">
                 <input id="consentCheck" type="checkbox" checked class="mt-1 w-5 h-5 rounded-md text-pine-600 border-linen-200 dark:border-nocturne-600 focus:ring-pine-600 shrink-0" />
                 <span id="consentText" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300 leading-snug">
-                  I consent to voice feature analysis. Raw audio is never stored permanently.
+                  I consent to on-device voice feature analysis. Raw audio never leaves my phone.
                 </span>
               </label>
 
+              <!-- Primary Submit Button -->
               <button type="submit" id="signInBtn"
                 class="w-full py-4 px-6 rounded-2xl bg-pine-800 dark:bg-[#347C5E] hover:bg-pine-700 dark:hover:bg-[#469A76] active:bg-pine-900 text-linen-50 font-bold text-base sm:text-lg shadow-md shadow-pine-900/15 dark:shadow-black/30 transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-pine-500/40">
                 <span id="signInBtnText">Sign In</span>
@@ -447,6 +468,7 @@
               </button>
             </form>
 
+            <!-- Divider -->
             <div class="relative my-6">
               <div class="absolute inset-0 flex items-center" aria-hidden="true">
                 <div class="w-full border-t border-linen-200 dark:border-nocturne-700"></div>
@@ -456,11 +478,57 @@
               </div>
             </div>
 
+            <!-- One-Tap Demo Login Button -->
             <button type="button" onclick="loginAsDemo()"
               class="w-full py-3.5 px-5 rounded-2xl bg-eucalyptus-100 dark:bg-nocturne-800 hover:bg-eucalyptus-200/80 dark:hover:bg-nocturne-700 border border-eucalyptus-200 dark:border-nocturne-600 text-pine-900 dark:text-ivory-100 font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-pine-600">
               <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500 dark:bg-terracotta-400"></span>
               <span id="demoBtnText">Continue as Demo User (Instant Preview)</span>
             </button>
+          </div>
+
+          <!-- POST-LOGIN VIEW WITH REAL ON-DEVICE VOICE BIOMARKERS -->
+          <div id="postLoginContainer" class="hidden space-y-6">
+            <div class="flex items-center justify-between gap-3 border-b border-linen-200 dark:border-nocturne-700 pb-4">
+              <div>
+                <span id="loggedInRolePill" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-eucalyptus-100 dark:bg-nocturne-800 text-pine-900 dark:text-ivory-100 border border-eucalyptus-200 dark:border-nocturne-600">
+                  Individual
+                </span>
+                <h2 id="loggedInGreeting" class="text-2xl font-bold text-pine-900 dark:text-ivory-100 mt-1.5">Welcome</h2>
+                <p id="loggedInSub" class="text-sm text-slateink-700 dark:text-ivory-300">30-Day Personal Baseline Active • Local Voice Guide</p>
+              </div>
+              <button type="button" onclick="signOut()"
+                class="px-4 py-2.5 rounded-xl border border-linen-200 dark:border-nocturne-600 bg-white dark:bg-nocturne-800 hover:bg-linen-100 dark:hover:bg-nocturne-700 text-sm font-semibold text-slateink-800 dark:text-ivory-100 transition-all shrink-0">
+                Sign Out
+              </button>
+            </div>
+
+            <!-- Live On-Device Microphone Capture Meter -->
+            <div id="voiceLiveMeter" class="hidden rounded-2xl bg-amber-50 dark:bg-nocturne-800 border border-amber-200 dark:border-nocturne-600 p-4 space-y-2.5">
+              <div class="flex items-center justify-between text-sm font-bold text-amber-950 dark:text-ivory-100">
+                <span id="recordingTimerText">Recording on-device... 0s / 30s</span>
+                <span id="liveMicLevelLabel" class="px-2.5 py-0.5 rounded-full bg-white dark:bg-nocturne-900 border border-amber-200 dark:border-nocturne-600 text-xs text-terracotta-700 dark:text-terracotta-400">Mic: Listening</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-amber-200/70 dark:bg-nocturne-900 overflow-hidden">
+                <div id="liveMicBar" class="h-full bg-pine-600 dark:bg-[#469A76] transition-all duration-100" style="width: 8%;"></div>
+              </div>
+              <p class="text-xs text-amber-900 dark:text-ivory-300">
+                Say “aaah” steadily or count 1 to 20. Tap <strong>Stop &amp; Compute Biomarkers</strong> anytime to finish early.
+              </p>
+            </div>
+
+            <!-- Role / Real Acoustic Biomarker Dashboard Card -->
+            <div id="roleDashboardPreview" class="rounded-2xl bg-eucalyptus-100/75 dark:bg-nocturne-800/90 border border-eucalyptus-200 dark:border-nocturne-700 p-5 space-y-4"></div>
+
+            <!-- Voice Check Controls -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="button" onclick="toggleVoiceCheck()" id="voiceCheckBtn"
+                class="w-full py-3.5 px-5 rounded-2xl bg-pine-800 dark:bg-[#347C5E] hover:bg-pine-700 dark:hover:bg-[#469A76] text-linen-50 font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span id="voiceCheckBtnLabel">Start 30-Second Voice Check-Up</span>
+              </button>
+            </div>
           </div>
 
         </div>
@@ -469,6 +537,7 @@
     </div>
   </main>
 
+  <!-- Privacy by Design & Medical Disclaimer Footer -->
   <footer class="w-full border-t border-linen-200 dark:border-nocturne-700 bg-linen-100/85 dark:bg-nocturne-950/90 backdrop-blur-sm py-5 px-4 sm:px-6 lg:px-8 relative z-10">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
       <div class="flex items-center gap-2.5 text-pine-900 dark:text-ivory-100">
@@ -486,17 +555,33 @@
   </footer>
 
   <script>
+    // Local Account & Preference Storage Keys
     const STORAGE_KEY = 'eco_de_salud_prefs_v1';
     const USERS_STORAGE_KEY = 'eco_de_salud_users_v1';
-    const CHECKUP_APP_URL = 'index.html';
 
+    // Persistent User Preferences State (Unified Individual / Elder Experience)
     let currentLang = 'en';
     const currentRole = 'individual';
     let currentAuthMethod = 'password';
     let isRegisterMode = false;
     let largeTextEnabled = false;
     let currentTheme = 'light';
+    let currentDisplayName = 'Lakshmi Devi (Age 68)';
 
+    // On-Device Web Audio API State
+    let isRecordingVoice = false;
+    let audioContext = null;
+    let mediaStream = null;
+    let analyserNode = null;
+    let voiceTimerInterval = null;
+    let voiceSampleInterval = null;
+    let elapsedSeconds = 0;
+    let liveMicEnergy = 0.06;
+    const pitchSamplesHz = [];
+    const frameEnergies = [];
+    const VOICE_ENERGY_THRESHOLD = 0.015;
+
+    // Subtle Dynamic Acoustic Aura Canvas Renderer
     const auraCanvas = document.getElementById('acousticAuraCanvas');
     const auraCtx = auraCanvas ? auraCanvas.getContext('2d') : null;
     let auraPhase = 0;
@@ -519,28 +604,42 @@
       auraCtx.clearRect(0, 0, w, h);
 
       const isDark = currentTheme === 'dark';
+      const targetEnergy = isRecordingVoice ? Math.min(1, Math.max(0.22, liveMicEnergy * 5.5)) : 0.08;
+      const ampPrimary = (isRecordingVoice ? 26 : 10) * (0.7 + targetEnergy * 0.8);
+      const ampSecondary = (isRecordingVoice ? 18 : 7) * (0.7 + targetEnergy * 0.7);
+
+      // Primary wave adapts to light/dark palette
       auraCtx.beginPath();
       for (let x = 0; x <= w; x += 18) {
-        const y = 34 + Math.sin(x * 0.0045 + auraPhase) * 10 + Math.cos(x * 0.011 - auraPhase * 0.7) * 3.5;
+        const y = 34 + Math.sin(x * 0.0045 + auraPhase) * ampPrimary + Math.cos(x * 0.011 - auraPhase * 0.7) * (ampPrimary * 0.35);
         if (x === 0) auraCtx.moveTo(x, y);
         else auraCtx.lineTo(x, y);
       }
-      auraCtx.strokeStyle = isDark ? 'rgba(70, 154, 118, 0.22)' : 'rgba(64, 145, 108, 0.16)';
-      auraCtx.lineWidth = 1.6;
+      if (isDark) {
+        auraCtx.strokeStyle = isRecordingVoice ? 'rgba(70, 154, 118, 0.42)' : 'rgba(70, 154, 118, 0.22)';
+      } else {
+        auraCtx.strokeStyle = isRecordingVoice ? 'rgba(45, 106, 79, 0.34)' : 'rgba(64, 145, 108, 0.16)';
+      }
+      auraCtx.lineWidth = isRecordingVoice ? 2.5 : 1.6;
       auraCtx.stroke();
 
+      // Secondary warm terracotta wave adapts to light/dark palette
       auraCtx.beginPath();
       for (let x = 0; x <= w; x += 22) {
-        const y = 46 + Math.cos(x * 0.0038 - auraPhase * 0.85) * 7;
+        const y = 46 + Math.cos(x * 0.0038 - auraPhase * 0.85) * ampSecondary;
         if (x === 0) auraCtx.moveTo(x, y);
         else auraCtx.lineTo(x, y);
       }
-      auraCtx.strokeStyle = isDark ? 'rgba(224, 130, 80, 0.16)' : 'rgba(200, 109, 59, 0.12)';
-      auraCtx.lineWidth = 1.3;
+      if (isDark) {
+        auraCtx.strokeStyle = isRecordingVoice ? 'rgba(224, 130, 80, 0.36)' : 'rgba(224, 130, 80, 0.16)';
+      } else {
+        auraCtx.strokeStyle = isRecordingVoice ? 'rgba(200, 109, 59, 0.30)' : 'rgba(200, 109, 59, 0.12)';
+      }
+      auraCtx.lineWidth = isRecordingVoice ? 2 : 1.3;
       auraCtx.stroke();
 
       if (!prefersReducedMotion) {
-        auraPhase += 0.014;
+        auraPhase += isRecordingVoice ? 0.055 : 0.014;
         requestAnimationFrame(renderAcousticAura);
       }
     }
@@ -549,6 +648,7 @@
     resizeAuraCanvas();
     renderAcousticAura();
 
+    // Multilingual Translations Dictionary (English, Hindi, Tamil, Telugu)
     const translations = {
       en: {
         headerTagline: 'Echo of health — 30-second voice check-up',
@@ -556,15 +656,15 @@
         heroTitle: 'Spot early health changes with a simple 30-second voice check-up.',
         heroSubtitle: 'Built for personal 30-second voice check-ups and 30-day baseline tracking from any phone.',
         vp1Title: '30-Second Guided Voice Note',
-        vp1Desc: 'Computes fundamental pitch (Hz), jitter, shimmer, and vocal strain severity.',
-        vp2Title: 'Your Own Personal Baseline',
+        vp1Desc: 'Computes fundamental pitch (f0), breath pause ratio, pitch spread, and voiced cadence locally.',
+        vp2Title: 'Your Own 30-Day Personal Baseline',
         vp2Desc: 'Compares changes against your own voice over time—never a generic cut-off.',
         vp3Title: 'Spoken & Written in Local Languages',
-        vp3Desc: 'Carries your chosen language, theme, and large-text setting straight into the check-up app.',
+        vp3Desc: 'Remembers your chosen language, theme, and large-text setting automatically on every visit.',
         welcomeHeading: 'Welcome!',
-        welcomeSubheading: 'Sign in to your Individual account to open your voice check-up.',
+        welcomeSubheading: 'Sign in to your Individual account to start your voice check-up.',
         individualBadgeText: 'Individual',
-        consentText: 'I consent to voice feature analysis. Raw audio is never stored permanently.',
+        consentText: 'I consent to on-device voice feature analysis. Raw audio never leaves my phone.',
         signInBtnText: 'Sign In',
         demoBtnText: 'Continue as Demo User (Instant Preview)',
         privacyFooterText: '<strong>Privacy by design:</strong> Audio stays on your phone. Only numeric voice features are stored with consent. Screening aid, not a diagnosis.'
@@ -573,17 +673,17 @@
         headerTagline: 'स्वास्थ्य की गूँज — 30-सेकंड की आवाज़ जाँच',
         wavePrompt: '“30 सेकंड के लिए ‘आऽऽ’ बोलें और 1 से 20 तक गिनें”',
         heroTitle: 'सिर्फ 30 सेकंड की आवाज़ जाँच से स्वास्थ्य में शुरुआती बदलाव पहचानें।',
-        heroSubtitle: 'किसी भी फोन से 30-सेकंड की आवाज़ जाँच और अपने व्यक्तिगत बेसलाइन के लिए आसान स्वास्थ्य जाँच।',
+        heroSubtitle: 'किसी भी फोन से 30-सेकंड की आवाज़ जाँच और अपने 30-दिन के बेसलाइन के लिए आसान स्वास्थ्य जाँच।',
         vp1Title: '30-सेकंड की सरल वॉइस जाँच',
-        vp1Desc: 'आवाज़ की पिच (Hz), जिटर, शिमर और तनाव स्कोर को मापता है।',
-        vp2Title: 'आपका अपना व्यक्तिगत बेसलाइन',
+        vp1Desc: 'आवाज़ की पिच (Hz), सांस के ठहराव और बोलने की स्थिरता को फोन पर ही मापता है।',
+        vp2Title: 'आपका अपना 30-दिन का बेसलाइन',
         vp2Desc: 'आपकी आज की आवाज़ की तुलना आपकी अपनी पिछली आवाज़ से करता है।',
         vp3Title: 'स्थानीय भाषाओं में बोलकर और लिखकर सलाह',
-        vp3Desc: 'आपकी भाषा, थीम और बड़े अक्षरों की पसंद अगले पेज पर अपने आप लागू रहती है।',
+        vp3Desc: 'आपकी भाषा, थीम और बड़े अक्षरों की पसंद अगली बार अपने आप याद रहती है।',
         welcomeHeading: 'Welcome! स्वागत है',
         welcomeSubheading: 'आवाज़ जाँच शुरू करने के लिए अपने Individual खाते में साइन इन करें।',
         individualBadgeText: 'Individual',
-        consentText: 'मैं आवाज़ की विशेषताओं के विश्लेषण की सहमति देता/देती हूँ। रिकॉर्डिंग स्थायी रूप से सेव नहीं होती।',
+        consentText: 'मैं फोन पर ही आवाज़ की विशेषताओं के विश्लेषण की सहमति देता/देती हूँ। रिकॉर्डिंग फोन से बाहर नहीं जाती।',
         signInBtnText: 'साइन इन करें',
         demoBtnText: 'डेमो यूज़र के रूप में आगे बढ़ें',
         privacyFooterText: '<strong>गोपनीयता सर्वोपरि:</strong> ऑडियो आपके फोन पर ही रहता है। केवल संख्यात्मक संकेत सहमति से सुरक्षित रखे जाते हैं। यह एक स्क्रीनिंग सहायता है, निदान नहीं।'
@@ -592,53 +692,85 @@
         headerTagline: 'ஆரோக்கியத்தின் எதிரொலி — 30-வினாடி குரல் பரிசோதனை',
         wavePrompt: '“30 வினாடிகளுக்கு ‘ஆஆஆ’ என்று சொல்லி 1 முதல் 20 வரை எண்ணவும்”',
         heroTitle: '30-வினாடி குரல் பரிசோதனை மூலம் ஆரம்பகால உடல்நல மாற்றங்களை கண்டறியுங்கள்.',
-        heroSubtitle: 'எந்த மொபைலிலிருந்தும் 30-வினாடி குரல் பரிசோதனை மற்றும் உங்கள் தனிப்பட்ட அடிப்படை அளவிற்கான எளிய சேவை.',
+        heroSubtitle: 'எந்த மொபைலிலிருந்தும் 30-வினாடி குரல் பரிசோதனை மற்றும் உங்கள் 30-நாள் அடிப்படை அளவிற்கான எளிய சேவை.',
         vp1Title: '30-வினாடி வழிகாட்டப்பட்ட குரல் பதிவு',
-        vp1Desc: 'குரல் சுருதி (Hz), ஜிட்டர், ஷிம்மர் மற்றும் குரல் அழுத்த அளவை அளவிடுகிறது.',
-        vp2Title: 'உங்கள் தனிப்பட்ட அடிப்படை அளவு',
-        vp2Desc: 'உங்கள் தற்போதைய குரலை உங்கள் முந்தைய குரலுடன் ஒப்பிட்டு கண்காணிக்கிறது.',
+        vp1Desc: 'குரல் சுருதி (Hz), மூச்சு இடைவெளி மற்றும் குரல் நிலைத்தன்மையை தொலைபேசியிலேயே அளவிடுகிறது.',
+        vp2Title: 'உங்கள் தனிப்பட்ட 30-நாள் அடிப்படை அளவு',
+        vp2Desc: 'உங்கள் தற்போதைய குரலை உங்கள் முந்தைய குரலுடன் ஒப்பிட்டு துல்லியமாக கண்காணிக்கிறது.',
         vp3Title: 'உள்ளூர் மொழிகளில் குரல் மற்றும் எழுத்து வழிகாட்டுதல்',
-        vp3Desc: 'உங்கள் மொழி, தீம் மற்றும் பெரிய எழுத்து தேர்வுகள் அடுத்த பக்கத்திலும் நினைவில் இருக்கும்.',
+        vp3Desc: 'உங்கள் மொழி, தீம் மற்றும் பெரிய எழுத்து தேர்வுகள் அடுத்த வருகையிலும் நினைவில் இருக்கும்.',
         welcomeHeading: 'Welcome! நல்வரவு',
         welcomeSubheading: 'குரல் பரிசோதனையைத் தொடங்க உங்கள் Individual கணக்கில் உள்நுழையவும்.',
         individualBadgeText: 'Individual',
-        consentText: 'குரல் அம்சங்களை ஆய்வு செய்ய சம்மதிக்கிறேன். ஒலிப்பதிவு நிரந்தரமாக சேமிக்கப்படாது.',
+        consentText: 'என் தொலைபேசியிலேயே குரல் அம்சங்களை ஆய்வு செய்ய சம்மதிக்கிறேன். ஒலிப்பதிவு வெளியே செல்லாது.',
         signInBtnText: 'உள்நுழையவும்',
         demoBtnText: 'டெமோ பயனராகத் தொடரவும்',
         privacyFooterText: '<strong>தனியுரிமை பாதுகாப்பு:</strong> ஆடியோ உங்கள் தொலைபேசியிலேயே இருக்கும். இது ஒரு ஆரம்பகட்ட பரிசோதனை உதவி மட்டுமே, மருத்துவ நோயறிதல் அல்ல.'
+      },
+      te: {
+        headerTagline: 'ఆరోగ్య ప్రతిధ్వని — 30-సెకన్ల గొంతు పరీక్ష',
+        wavePrompt: '“30 సెకన్ల పాటు ‘ఆఆఆ’ అని పలికి 1 నుండి 20 వరకు లెక్కించండి”',
+        heroTitle: 'కేవలం 30-సెకన్ల గొంతు పరీక్షతో ఆరోగ్య మార్పులను ముందుగానే గుర్తించండి.',
+        heroSubtitle: 'ఏ ఫోన్ నుండైనా 30-సెకన్ల వాయిస్ చెక్-అప్ మరియు మీ 30-రోజుల బేస్‌లైన్ కోసం సులభమైన స్క్రీనింగ్.',
+        vp1Title: '30-సెకన్ల గైడెడ్ వాయిస్ చెక్-అప్',
+        vp1Desc: 'గొంతు పిచ్ (Hz), శ్వాస విరామాలు మరియు స్థిరత్వాన్ని ఫోన్‌లోనే కొలుస్తుంది.',
+        vp2Title: 'మీ స్వంత 30-రోజుల వ్యక్తిగత బేస్‌లైన్',
+        vp2Desc: 'మీ ప్రస్తుత గొంతును మీ గత 30 రోజుల గొంతుతో పోల్చి మార్పులను గుర్తిస్తుంది.',
+        vp3Title: 'స్థానిక భాషలలో చదివి వినిపించే ఫలితాలు',
+        vp3Desc: 'మీరు ఎంచుకున్న భాష, థీమ్ మరియు పెద్ద అక్షరాల ఎంపిక తదుపరిసారి గుర్తుంచుకోబడతాయి.',
+        welcomeHeading: 'Welcome! స్వాగతం',
+        welcomeSubheading: 'వాయిస్ చెక్-అప్ ప్రారంభించడానికి మీ Individual ఖాతాలోకి సైన్ ఇన్ చేయండి.',
+        individualBadgeText: 'Individual',
+        consentText: 'నా ఫోన్‌లోనే గొంతు లక్షణాలను విశ్లేషించడానికి నేను అంగీకరిస్తున్నాను. ఆడియో ఫోన్ దాటి బయటకు వెళ్ళదు.',
+        signInBtnText: 'సైన్ ఇన్ చేయండి',
+        demoBtnText: 'డెమో యూజర్‌గా కొనసాగండి',
+        privacyFooterText: '<strong>గోప్యత రక్షణ:</strong> ఆడియో మీ ఫోన్‌లోనే ఉంటుంది. ఇది ప్రాథమిక స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.'
       }
     };
 
+    // Unified Individual Profile Configuration
+    const individualProfile = {
+      contactLabel: 'Mobile Number or Email',
+      contactPlaceholder: '+91 98765 43210 or name@example.com',
+      demoName: 'Lakshmi Devi (Age 68)',
+      demoSub: '30-Day Personal Baseline Active • Local Voice Guide',
+      rolePill: 'Individual'
+    };
+
+    // Load saved language, authMethod, largeText, and theme from localStorage
     function loadSavedPreferences() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const prefs = JSON.parse(raw);
         if (prefs.lang && translations[prefs.lang]) currentLang = prefs.lang;
+        if (prefs.authMethod === 'password' || prefs.authMethod === 'otp') currentAuthMethod = prefs.authMethod;
         if (typeof prefs.largeText === 'boolean') largeTextEnabled = prefs.largeText;
         if (prefs.theme === 'dark' || prefs.theme === 'light') currentTheme = prefs.theme;
 
         const badge = document.getElementById('savedPrefsBadge');
         if (badge) badge.classList.remove('hidden');
-      } catch (_) {}
+      } catch (_) {
+        // Ignore storage access restrictions
+      }
     }
 
-    function savePreferences(activeUser = null) {
+    // Persist choices to localStorage
+    function savePreferences() {
       try {
-        const existingRaw = localStorage.getItem(STORAGE_KEY);
-        const existing = existingRaw ? JSON.parse(existingRaw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          ...existing,
           lang: currentLang,
           role: currentRole,
           authMethod: currentAuthMethod,
           largeText: largeTextEnabled,
-          theme: currentTheme,
-          username: activeUser !== null ? activeUser : (existing.username || '')
+          theme: currentTheme
         }));
-      } catch (_) {}
+      } catch (_) {
+        // Ignore storage access restrictions
+      }
     }
 
+    // Apply Light / Dark Theme Class & Button State
     function applyTheme() {
       const isDark = currentTheme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
@@ -650,12 +782,18 @@
       if (btn) btn.setAttribute('aria-pressed', String(isDark));
       if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
       if (icon) {
-        icon.innerHTML = isDark
-          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />'
-          : '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />';
+        if (isDark) {
+          // Sun icon when dark mode is active (clicking returns to Light Mode)
+          icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />';
+        } else {
+          // Moon icon when light mode is active (clicking activates Dark Mode)
+          icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />';
+        }
       }
 
-      if (prefersReducedMotion) renderAcousticAura();
+      if (prefersReducedMotion) {
+        renderAcousticAura();
+      }
     }
 
     function toggleTheme() {
@@ -664,6 +802,7 @@
       savePreferences();
     }
 
+    // Apply A / A+ root font size toggle
     function applyTextSize() {
       document.documentElement.classList.toggle('text-large', largeTextEnabled);
       const btn = document.getElementById('textSizeBtn');
@@ -698,6 +837,7 @@
       savePreferences();
     }
 
+    // Switch UI Language & Save
     function setLanguage(lang) {
       currentLang = lang;
       const dict = translations[lang] || translations.en;
@@ -799,18 +939,17 @@
       toggleBtn.textContent = makeVisible ? 'Hide' : 'Show';
     }
 
-    function proceedToCheckupApp(username) {
-      savePreferences(username);
-      showBanner('success', `Signed in as <strong>${username}</strong>. Opening Voice Check-Up...`);
-      setTimeout(() => {
-        window.location.href = CHECKUP_APP_URL;
-      }, 350);
+    function syncUnifiedContactInput() {
+      currentAuthMethod = 'password';
+      setAuthMode(isRegisterMode);
+      savePreferences();
     }
 
+    // Username & Password Registration and Sign-In Handler
     async function handleSignIn(e) {
       e.preventDefault();
       if (!document.getElementById('consentCheck').checked) {
-        showBanner('warning', 'Please confirm privacy consent before signing in.');
+        showBanner('warning', 'Please confirm on-device privacy consent before signing in.');
         return;
       }
 
@@ -854,7 +993,7 @@
             return;
           }
           if (users[userKey]) {
-            showBanner('warning', `Username <strong>${usernameVal}</strong> is already registered. Switch to Sign In or choose a different username.`);
+            showBanner('warning', `Username <strong>${usernameVal}</strong> is already registered. Switch to Sign In or enter a different username.`);
             return;
           }
 
@@ -864,7 +1003,9 @@
             createdAt: Date.now()
           };
           saveRegisteredUsers(users);
-          proceedToCheckupApp(usernameVal);
+          setAuthMode(false);
+          renderPostLogin(usernameVal);
+          showBanner('success', `Account registered for <strong>${usernameVal}</strong>. You can log back in anytime with this username and password.`);
           return;
         }
 
@@ -879,14 +1020,246 @@
           return;
         }
 
-        proceedToCheckupApp(existingUser.username || usernameVal);
+        renderPostLogin(existingUser.username || usernameVal);
+        showBanner('success', `Signed in as <strong>${existingUser.username || usernameVal}</strong>.`);
       } finally {
         submitBtn.disabled = false;
       }
     }
 
     function loginAsDemo() {
-      proceedToCheckupApp('Demo User');
+      renderPostLogin(individualProfile.demoName);
+      showBanner('success', `Signed in as Demo User (${individualProfile.rolePill}).`);
+    }
+
+    function renderPostLogin(displayName, biomarkers = null) {
+      currentDisplayName = displayName;
+
+      document.getElementById('signInContainer').classList.add('hidden');
+      document.getElementById('postLoginContainer').classList.remove('hidden');
+
+      document.getElementById('loggedInRolePill').textContent = individualProfile.rolePill;
+      document.getElementById('loggedInGreeting').textContent = `Welcome, ${displayName}`;
+      document.getElementById('loggedInSub').textContent = individualProfile.demoSub;
+
+      const previewBox = document.getElementById('roleDashboardPreview');
+
+      if (biomarkers) {
+        const badgeColor =
+          biomarkers.statusTone === 'green' ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-700' :
+          biomarkers.statusTone === 'amber' ? 'bg-amber-100 dark:bg-amber-950/70 text-terracotta-700 dark:text-terracotta-400 border-amber-200 dark:border-amber-700' :
+          'bg-linen-100 dark:bg-nocturne-900 text-slateink-800 dark:text-ivory-200 border-linen-200 dark:border-nocturne-600';
+
+        previewBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-pine-900 dark:text-ivory-100">Real On-Device Biomarkers (${biomarkers.durationSec}s Capture)</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold border ${badgeColor}">
+              ● ${biomarkers.statusLabel}
+            </span>
+          </div>
+          <p class="text-sm text-slateink-800 dark:text-ivory-200 leading-relaxed">
+            Computed directly in browser memory via Web Audio API autocorrelation &amp; RMS energy framing. <strong>0 bytes</strong> of raw audio left your device.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-center">
+            <div class="bg-linen-50 dark:bg-nocturne-900 p-3 rounded-xl border border-eucalyptus-200 dark:border-nocturne-700">
+              <span class="block text-xs text-slateink-700 dark:text-ivory-300">Mean Pitch (f0)</span>
+              <span class="text-sm sm:text-base font-bold text-pine-900 dark:text-ivory-100">${biomarkers.meanPitchHz ? biomarkers.meanPitchHz + ' Hz' : '—'}</span>
+            </div>
+            <div class="bg-linen-50 dark:bg-nocturne-900 p-3 rounded-xl border border-eucalyptus-200 dark:border-nocturne-700">
+              <span class="block text-xs text-slateink-700 dark:text-ivory-300">Pause Ratio</span>
+              <span class="text-sm sm:text-base font-bold text-pine-900 dark:text-ivory-100">${biomarkers.pauseRatioPct}%</span>
+            </div>
+            <div class="bg-linen-50 dark:bg-nocturne-900 p-3 rounded-xl border border-eucalyptus-200 dark:border-nocturne-700">
+              <span class="block text-xs text-slateink-700 dark:text-ivory-300">Pitch Spread</span>
+              <span class="text-sm sm:text-base font-bold text-pine-900 dark:text-ivory-100">±${biomarkers.pitchStdHz} Hz</span>
+            </div>
+            <div class="bg-linen-50 dark:bg-nocturne-900 p-3 rounded-xl border border-eucalyptus-200 dark:border-nocturne-700">
+              <span class="block text-xs text-slateink-700 dark:text-ivory-300">Voiced Frames</span>
+              <span class="text-sm sm:text-base font-bold text-pine-900 dark:text-ivory-100">${biomarkers.voicedRatioPct}%</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      previewBox.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-pine-900 dark:text-ivory-100">30-Day Personal Baseline</span>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700">
+            ● Ready for Check-Up
+          </span>
+        </div>
+        <p class="text-sm text-slateink-800 dark:text-ivory-200 leading-relaxed">
+          Tap <strong>Start 30-Second Voice Check-Up</strong> below to capture live microphone audio on-device and measure your fundamental pitch (f0), breath pause ratio, pitch spread, and voiced ratio.
+        </p>
+      `;
+    }
+
+    // Real On-Device Autocorrelation Pitch (f0 Hz) & RMS Energy Estimator
+    function estimatePitchHz(buffer, sampleRate) {
+      const size = buffer.length;
+      let rms = 0;
+      for (let i = 0; i < size; i++) {
+        rms += buffer[i] * buffer[i];
+      }
+      rms = Math.sqrt(rms / size);
+      if (rms < VOICE_ENERGY_THRESHOLD) {
+        return { rms, f0: null };
+      }
+
+      const minFreq = 75;
+      const maxFreq = 450;
+      const minLag = Math.floor(sampleRate / maxFreq);
+      const maxLag = Math.floor(sampleRate / minFreq);
+
+      let bestLag = -1;
+      let bestCorr = 0;
+
+      for (let lag = minLag; lag <= maxLag && lag < size; lag++) {
+        let corr = 0;
+        let normA = 0;
+        let normB = 0;
+        for (let i = 0; i < size - lag; i++) {
+          const a = buffer[i];
+          const b = buffer[i + lag];
+          corr += a * b;
+          normA += a * a;
+          normB += b * b;
+        }
+        const denom = Math.sqrt(normA * normB) || 1;
+        const normalizedCorr = corr / denom;
+        if (normalizedCorr > bestCorr) {
+          bestCorr = normalizedCorr;
+          bestLag = lag;
+        }
+      }
+
+      if (bestLag > 0 && bestCorr > 0.55) {
+        return { rms, f0: sampleRate / bestLag };
+      }
+      return { rms, f0: null };
+    }
+
+    // Start or Stop Real On-Device 30-Second Voice Capture
+    async function toggleVoiceCheck() {
+      if (isRecordingVoice) {
+        finishVoiceCheck();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showBanner('warning', 'Microphone access is not supported in this browser.');
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        analyserNode = audioContext.createAnalyser();
+        analyserNode.fftSize = 2048;
+        source.connect(analyserNode);
+
+        isRecordingVoice = true;
+        elapsedSeconds = 0;
+        liveMicEnergy = 0.08;
+        pitchSamplesHz.length = 0;
+        frameEnergies.length = 0;
+
+        document.getElementById('voiceLiveMeter').classList.remove('hidden');
+        document.getElementById('voiceCheckBtnLabel').textContent = 'Stop & Compute Biomarkers';
+        document.getElementById('recordingTimerText').textContent = 'Recording on-device... 0s / 30s';
+
+        const timeData = new Float32Array(analyserNode.fftSize);
+
+        voiceSampleInterval = setInterval(() => {
+          if (!analyserNode || !audioContext) return;
+          analyserNode.getFloatTimeDomainData(timeData);
+          const { rms, f0 } = estimatePitchHz(timeData, audioContext.sampleRate);
+          liveMicEnergy = rms;
+          frameEnergies.push(rms);
+          if (f0) pitchSamplesHz.push(f0);
+
+          const pct = Math.min(100, Math.max(6, Math.round(rms * 650)));
+          document.getElementById('liveMicBar').style.width = `${pct}%`;
+          document.getElementById('liveMicLevelLabel').textContent =
+            rms >= VOICE_ENERGY_THRESHOLD ? 'Mic: Voiced' : 'Mic: Quiet / Pause';
+        }, 100);
+
+        voiceTimerInterval = setInterval(() => {
+          elapsedSeconds += 1;
+          document.getElementById('recordingTimerText').textContent =
+            `Recording on-device... ${elapsedSeconds}s / 30s`;
+          if (elapsedSeconds >= 30) {
+            finishVoiceCheck();
+          }
+        }, 1000);
+      } catch (err) {
+        showBanner('warning', `Microphone permission denied or unavailable: ${err.message}`);
+      }
+    }
+
+    function finishVoiceCheck() {
+      clearInterval(voiceTimerInterval);
+      clearInterval(voiceSampleInterval);
+      isRecordingVoice = false;
+      liveMicEnergy = 0.06;
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+      }
+
+      document.getElementById('voiceLiveMeter').classList.add('hidden');
+      document.getElementById('voiceCheckBtnLabel').textContent = 'Start 30-Second Voice Check-Up';
+
+      const totalFrames = frameEnergies.length || 1;
+      const voicedFrames = frameEnergies.filter(e => e >= VOICE_ENERGY_THRESHOLD).length;
+      const voicedRatioPct = Math.round((voicedFrames / totalFrames) * 100);
+      const pauseRatioPct = Math.max(0, 100 - voicedRatioPct);
+
+      let meanPitchHz = null;
+      let pitchStdHz = 0;
+      if (pitchSamplesHz.length > 0) {
+        const sum = pitchSamplesHz.reduce((a, b) => a + b, 0);
+        meanPitchHz = Math.round(sum / pitchSamplesHz.length);
+        const variance = pitchSamplesHz.reduce((acc, v) => acc + Math.pow(v - meanPitchHz, 2), 0) / pitchSamplesHz.length;
+        pitchStdHz = Math.round(Math.sqrt(variance));
+      }
+
+      let statusLabel = 'Steady Capture';
+      let statusTone = 'green';
+      if (voicedFrames === 0) {
+        statusLabel = 'Low Signal — Speak Closer';
+        statusTone = 'neutral';
+      } else if (pauseRatioPct > 55) {
+        statusLabel = 'Elevated Pause Ratio';
+        statusTone = 'amber';
+      }
+
+      renderPostLogin(currentDisplayName, {
+        durationSec: Math.max(1, elapsedSeconds),
+        meanPitchHz,
+        pitchStdHz,
+        pauseRatioPct,
+        voicedRatioPct,
+        statusLabel,
+        statusTone
+      });
+
+      showBanner('success', 'On-device acoustic biomarkers computed locally. Raw audio was never uploaded.');
+    }
+
+    function signOut() {
+      if (isRecordingVoice) finishVoiceCheck();
+      document.getElementById('postLoginContainer').classList.add('hidden');
+      document.getElementById('signInContainer').classList.remove('hidden');
+      hideBanner();
     }
 
     function showBanner(type, htmlMessage) {
@@ -914,10 +1287,12 @@
       document.getElementById('statusBanner').classList.add('hidden');
     }
 
+    // Restore user preferences on page load
     loadSavedPreferences();
     applyTheme();
     applyTextSize();
     setLanguage(currentLang);
+    syncUnifiedContactInput();
   </script>
 </body>
 </html>
