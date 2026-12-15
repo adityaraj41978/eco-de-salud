@@ -872,8 +872,3 @@ input[type="file"]:focus-visible {
   height: 240px;
   margin-top: 1.25rem;
 }
-.badge.calibrating {
-  color: #1d4ed8;
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.08);
-}
