@@ -1,4 +1,3 @@
-cat << 'EOF' > start.sh
 #!/bin/bash
 lsof -ti:8000 | xargs kill -9 2>/dev/null
 lsof -ti:5500 | xargs kill -9 2>/dev/null
@@ -14,6 +13,3 @@ echo "Backend:  http://127.0.0.1:8000"
 echo "Frontend: http://localhost:5500"
 echo "Press Ctrl+C to stop both."
 wait
-EOF
-
-chmod +x start.sh
