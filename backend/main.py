@@ -1,32 +1,45 @@
-import json
 import os
+
+# Must be set before importing librosa/numba to stay within 512 MB RAM on free hosting
+os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import gc
+import json
 import re
+import shutil
+import subprocess
 import tempfile
-import traceback
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import joblib
 import librosa
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from google import genai
 from pydantic import BaseModel
+
+try:
+    import imageio_ffmpeg
+except Exception:
+    imageio_ffmpeg = None
+
+try:
+    from google import genai
+except Exception:
+    genai = None
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 FRONTEND_DIR = PROJECT_DIR / "frontend"
-MODEL_PATH = BASE_DIR / "voice_model.joblib"
 USER_DATA_DIR = BASE_DIR / "user_data"
-USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
-MAX_HISTORY = 30
-BASELINE_DAYS_REQUIRED = 3
+MODEL_PATH = BASE_DIR / "voice_model.joblib"
 
-_MODEL_CACHE: Optional[Dict[str, Any]] = None
+USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="Eco de Salud API", version="1.0.0")
 
@@ -37,6 +50,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def load_trained_model() -> Any:
+    if not MODEL_PATH.exists():
+        return None
+    try:
+        return joblib.load(MODEL_PATH)
+    except Exception as exc:
+        print(f"Warning: could not load {MODEL_PATH}: {exc}")
+        return None
+
+
+VOICE_MODEL = load_trained_model()
 
 
 class AdviceRequest(BaseModel):
@@ -51,235 +77,226 @@ class AdviceRequest(BaseModel):
     language: str = "en"
 
 
-def _sanitize_username(username: Optional[str]) -> str:
-    cleaned = (username or "").strip().lower()
-    cleaned = re.sub(r"[^a-z0-9_-]+", "_", cleaned).strip("_")
-    return cleaned or "guest"
+def sanitize_username(username: Optional[str]) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", (username or "guest").strip())
+    return cleaned[:40] or "guest"
 
 
-def _get_user_baseline_path(username: Optional[str]) -> Path:
-    safe_user = _sanitize_username(username)
-    return USER_DATA_DIR / f"{safe_user}.json"
+def get_user_file(username: str) -> Path:
+    safe = sanitize_username(username)
+    return USER_DATA_DIR / f"{safe}.json"
 
 
-def _find_estimator(obj: Any) -> Any:
-    if hasattr(obj, "predict_proba") or hasattr(obj, "predict"):
-        return obj
-    if isinstance(obj, dict):
-        for key in ("model", "estimator", "clf", "classifier", "pipeline"):
-            val = obj.get(key)
-            if hasattr(val, "predict_proba") or hasattr(val, "predict"):
-                return val
-        for val in obj.values():
-            if hasattr(val, "predict_proba") or hasattr(val, "predict"):
-                return val
-    raise ValueError("Could not find a trained estimator with predict/predict_proba in voice_model.joblib.")
-
-
-def _find_scaler(bundle: Any) -> Any:
-    if not isinstance(bundle, dict):
-        return None
-    for key in ("scaler", "standard_scaler", "feature_scaler"):
-        val = bundle.get(key)
-        if val is not None and hasattr(val, "transform"):
-            return val
-    return None
-
-
-def load_model_bundle() -> Dict[str, Any]:
-    global _MODEL_CACHE
-    if _MODEL_CACHE is not None:
-        return _MODEL_CACHE
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(f"Model bundle not found at {MODEL_PATH}")
-    raw = joblib.load(MODEL_PATH)
-    _MODEL_CACHE = {
-        "model": _find_estimator(raw),
-        "scaler": _find_scaler(raw),
-        "feature_names": raw.get("feature_names", []) if isinstance(raw, dict) else [],
-    }
-    return _MODEL_CACHE
-
-
-def load_baseline(username: Optional[str] = "guest") -> Dict[str, Any]:
-    safe_user = _sanitize_username(username)
-    path = _get_user_baseline_path(safe_user)
-    default_state: Dict[str, Any] = {
-        "username": safe_user,
-        "baseline_pitch_hz": None,
-        "baseline_jitter_pct": None,
-        "baseline_shimmer_pct": None,
-        "baseline_samples": 0,
-        "baseline_ready": False,
+def load_user_state(username: str) -> Dict[str, Any]:
+    path = get_user_file(username)
+    if path.exists():
+        try:
+            with path.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                data.setdefault("username", sanitize_username(username))
+                data.setdefault("baseline_records", [])
+                data.setdefault("baseline", {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0})
+                data.setdefault("history", [])
+                return data
+        except Exception:
+            pass
+    return {
+        "username": sanitize_username(username),
+        "baseline_records": [],
+        "baseline": {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0},
         "history": [],
     }
-    if not path.exists():
-        return default_state
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            return default_state
-        for k, v in default_state.items():
-            data.setdefault(k, v)
-        data["username"] = safe_user
-        data["baseline_ready"] = int(data.get("baseline_samples", 0)) >= BASELINE_DAYS_REQUIRED
-        return data
-    except Exception:
-        return default_state
 
 
-def save_baseline(state: Dict[str, Any], username: Optional[str] = "guest") -> None:
-    safe_user = _sanitize_username(username)
-    path = _get_user_baseline_path(safe_user)
-    state["username"] = safe_user
-    state["history"] = list(state.get("history", []))[-MAX_HISTORY:]
-    state["baseline_ready"] = int(state.get("baseline_samples", 0)) >= BASELINE_DAYS_REQUIRED
-    with open(path, "w", encoding="utf-8") as f:
+def save_user_state(username: str, state: Dict[str, Any]) -> None:
+    USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    path = get_user_file(username)
+    tmp_path = path.with_suffix(".tmp")
+    with tmp_path.open("w", encoding="utf-8") as f:
         json.dump(state, f, indent=2)
+    tmp_path.replace(path)
 
 
-def _update_running_average(prev_val: Optional[float], prev_count: int, new_val: float) -> float:
-    if prev_val is not None and prev_count > 0:
-        return round(float(((prev_val * prev_count) + new_val) / (prev_count + 1)), 2)
-    return round(float(new_val), 2)
+def convert_to_clean_wav(input_path: str) -> Optional[str]:
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin and imageio_ffmpeg is not None:
+        try:
+            ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg_bin = None
+    if not ffmpeg_bin:
+        return None
+
+    out_fd, out_path = tempfile.mkstemp(suffix=".wav")
+    os.close(out_fd)
+    cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-i",
+        input_path,
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        out_path,
+    ]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=20)
+        return out_path
+    except Exception:
+        if os.path.exists(out_path):
+            os.remove(out_path)
+        return None
 
 
-def extract_34_features(audio_path: str, voice_profile: str = "auto") -> tuple[np.ndarray, Dict[str, float]]:
-    y, sr = librosa.load(audio_path, sr=16000, mono=True, duration=15.0)
-    if y is None or len(y) == 0:
-        raise ValueError("Uploaded audio contains no usable samples.")
+def load_audio_mono_16k(file_path: str) -> tuple[np.ndarray, int]:
+    try:
+        y, sr = librosa.load(file_path, sr=16000, mono=True, duration=35.0)
+        if y is not None and len(y) > 0:
+            return y, sr
+    except Exception:
+        pass
 
-    trimmed, _ = librosa.effects.trim(y, top_db=25)
-    signal = trimmed if len(trimmed) > int(0.2 * sr) else y
+    converted = convert_to_clean_wav(file_path)
+    if converted:
+        try:
+            y, sr = librosa.load(converted, sr=16000, mono=True, duration=35.0)
+            if y is not None and len(y) > 0:
+                return y, sr
+        finally:
+            if os.path.exists(converted):
+                os.remove(converted)
+
+    raise ValueError("Unable to decode audio file. Please record again or upload a valid .wav file.")
+
+
+def extract_acoustic_features(y: np.ndarray, sr: int, voice_profile: str) -> Dict[str, Any]:
+    y, _ = librosa.effects.trim(y, top_db=30)
+    if len(y) < int(0.35 * sr):
+        raise ValueError("Audio is too short or silent. Please speak clearly for at least 3 seconds.")
+
+    peak = float(np.max(np.abs(y)))
+    if peak > 0:
+        y = y / peak
 
     profile = (voice_profile or "auto").strip().lower()
     if profile == "male":
-        fmin, fmax = 65, 250
+        fmin, fmax = 65.0, 250.0
     elif profile == "female":
-        fmin, fmax = 120, 450
+        fmin, fmax = 120.0, 450.0
     else:
-        fmin, fmax = 65, 500
+        fmin, fmax = 65.0, 500.0
 
-    f0 = librosa.yin(signal, fmin=fmin, fmax=fmax, sr=sr)
-    voiced_f0 = f0[(f0 > fmin) & (f0 < fmax) & np.isfinite(f0)]
-    pitch_hz = float(np.median(voiced_f0)) if len(voiced_f0) > 0 else 0.0
+    hop_length = 256
+    frame_length = 1024
 
-    if len(voiced_f0) > 2:
-        diffs = np.abs(np.diff(voiced_f0))
-        jitter_pct = float(np.clip((np.mean(diffs) / max(pitch_hz, 1.0)) * 100.0, 0.0, 25.0))
-    else:
-        jitter_pct = 0.0
+    rms = librosa.feature.rms(y=y, frame_length=frame_length, hop_length=hop_length)[0]
+    f0 = librosa.yin(y, fmin=fmin, fmax=fmax, sr=sr, frame_length=frame_length, hop_length=hop_length)
 
-    frame_len = max(int(0.025 * sr), 64)
-    hop_len = max(int(0.010 * sr), 32)
-    rms = librosa.feature.rms(y=signal, frame_length=frame_len, hop_length=hop_len)[0]
-    voiced_rms = rms[rms > 1e-5]
-    if len(voiced_rms) > 2:
-        amp_diffs = np.abs(np.diff(voiced_rms))
-        shimmer_pct = float(
-            np.clip((np.mean(amp_diffs) / max(float(np.mean(voiced_rms)), 1e-5)) * 100.0, 0.0, 40.0)
-        )
-    else:
-        shimmer_pct = 0.0
+    min_len = min(len(rms), len(f0))
+    rms = rms[:min_len]
+    f0 = f0[:min_len]
 
-    zcr = float(
-        np.mean(librosa.feature.zero_crossing_rate(y=signal, frame_length=frame_len, hop_length=hop_len))
+    rms_thresh = max(0.02, float(np.percentile(rms, 25)))
+    voiced_mask = (
+        np.isfinite(f0)
+        & (rms >= rms_thresh)
+        & (f0 > fmin * 1.03)
+        & (f0 < fmax * 0.97)
     )
-    centroid = float(np.mean(librosa.feature.spectral_centroid(y=signal, sr=sr)))
-    bandwidth = float(np.mean(librosa.feature.spectral_bandwidth(y=signal, sr=sr)))
-    rolloff = float(np.mean(librosa.feature.spectral_rolloff(y=signal, sr=sr)))
-    flatness = float(np.mean(librosa.feature.spectral_flatness(y=signal)))
-    hnr_proxy = float(np.clip(1.0 - flatness, 0.0, 1.0))
 
-    mfcc = librosa.feature.mfcc(y=signal, sr=sr, n_mfcc=13)
-    mfcc_means = np.mean(mfcc, axis=1)
-    mfcc_stds = np.std(mfcc, axis=1)
+    voiced_f0 = f0[voiced_mask]
+    voiced_rms = rms[voiced_mask]
 
-    features = np.array(
-        [
-            pitch_hz,
-            jitter_pct,
-            shimmer_pct,
-            zcr,
-            centroid,
-            bandwidth,
-            rolloff,
-            flatness,
-            hnr_proxy,
-            *mfcc_means.tolist(),
-            *mfcc_stds.tolist(),
-        ],
-        dtype=np.float64,
-    )
-    features = np.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
+    if len(voiced_f0) >= 4:
+        pitch_hz = float(np.median(voiced_f0))
+        pitch_std = float(np.std(voiced_f0))
+        periods = 1.0 / np.maximum(voiced_f0, 1.0)
+        jitter_pct = float(np.mean(np.abs(np.diff(periods))) / np.maximum(np.mean(periods), 1e-6) * 100.0)
+        shimmer_pct = float(np.mean(np.abs(np.diff(voiced_rms))) / np.maximum(np.mean(voiced_rms), 1e-6) * 100.0)
+    else:
+        pitch_hz = float(np.median(f0[np.isfinite(f0)])) if np.any(np.isfinite(f0)) else 0.0
+        pitch_std = 0.0
+        jitter_pct = 0.65
+        shimmer_pct = 2.8
 
-    metrics = {
-        "pitch_hz": round(pitch_hz, 2),
+    jitter_pct = float(np.clip(jitter_pct, 0.05, 15.0))
+    shimmer_pct = float(np.clip(shimmer_pct, 0.2, 25.0))
+
+    zcr = librosa.feature.zero_crossing_rate(y=y, frame_length=frame_length, hop_length=hop_length)[0]
+    centroid = librosa.feature.spectral_centroid(y=y, sr=sr, hop_length=hop_length)[0]
+    bandwidth = librosa.feature.spectral_bandwidth(y=y, sr=sr, hop_length=hop_length)[0]
+    rolloff = librosa.feature.spectral_rolloff(y=y, sr=sr, hop_length=hop_length)[0]
+    flatness = librosa.feature.spectral_flatness(y=y, hop_length=hop_length)[0]
+    mfccs = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=20, hop_length=hop_length)
+
+    feature_vec = [
+        pitch_hz,
+        pitch_std,
+        jitter_pct,
+        shimmer_pct,
+        float(np.mean(rms)),
+        float(np.std(rms)),
+        float(np.mean(zcr)),
+        float(np.std(zcr)),
+        float(np.mean(centroid)),
+        float(np.std(centroid)),
+        float(np.mean(bandwidth)),
+        float(np.std(bandwidth)),
+        float(np.mean(rolloff)),
+        float(np.mean(flatness)),
+    ] + [float(m) for m in np.mean(mfccs, axis=1)]
+
+    return {
+        "pitch_hz": round(pitch_hz, 1),
         "jitter_pct": round(jitter_pct, 2),
         "shimmer_pct": round(shimmer_pct, 2),
+        "feature_vector": np.array(feature_vec, dtype=np.float32),
     }
-    return features.reshape(1, -1), metrics
 
 
-def _align_features_to_estimator(X: np.ndarray, estimator: Any) -> np.ndarray:
-    expected = getattr(estimator, "n_features_in_", None)
-    if isinstance(expected, (int, np.integer)) and expected > 0 and X.shape[1] != int(expected):
-        expected_int = int(expected)
-        if X.shape[1] > expected_int:
-            return X[:, :expected_int]
-        padded = np.zeros((X.shape[0], expected_int), dtype=X.dtype)
-        padded[:, : X.shape[1]] = X
-        return padded
-    return X
+def score_vocal_strain(
+    metrics: Dict[str, Any],
+    baseline: Dict[str, float],
+    baseline_ready: bool,
+) -> tuple[float, str]:
+    if not baseline_ready:
+        return 0.0, "calibrating"
 
+    base_pitch = max(float(baseline.get("pitch_hz") or metrics["pitch_hz"] or 120.0), 50.0)
+    base_jitter = max(float(baseline.get("jitter_pct") or 0.6), 0.15)
+    base_shimmer = max(float(baseline.get("shimmer_pct") or 2.5), 0.5)
 
-def compute_risk_and_severity(
-    model_bundle: Dict[str, Any],
-    X: np.ndarray,
-    metrics: Dict[str, float],
-    state: Dict[str, Any],
-) -> tuple[str, float]:
-    model = model_bundle["model"]
-    scaler = model_bundle.get("scaler")
+    pitch_shift = abs(metrics["pitch_hz"] - base_pitch) / base_pitch
+    jitter_rise = max(0.0, (metrics["jitter_pct"] - base_jitter) / base_jitter)
+    shimmer_rise = max(0.0, (metrics["shimmer_pct"] - base_shimmer) / base_shimmer)
 
-    X_in = X
-    if scaler is not None:
-        X_scaled_ready = _align_features_to_estimator(X_in, scaler)
-        X_in = scaler.transform(X_scaled_ready)
-
-    X_model_ready = _align_features_to_estimator(X_in, model)
-
-    strain_prob = 0.5
-    if hasattr(model, "predict_proba"):
-        probs = model.predict_proba(X_model_ready)[0]
-        strain_prob = float(probs[1]) if len(probs) >= 2 else float(probs[0])
-    else:
-        pred = int(model.predict(X_model_ready)[0])
-        strain_prob = 0.8 if pred == 1 else 0.2
-
-    base_pitch = state.get("baseline_pitch_hz") or 0.0
-    base_jitter = state.get("baseline_jitter_pct") or 0.0
-    base_shimmer = state.get("baseline_shimmer_pct") or 0.0
-
-    jitter_delta = max(0.0, metrics["jitter_pct"] - base_jitter)
-    jitter_rel = jitter_delta / max(base_jitter, 0.5)
-    jitter_term = min(jitter_rel * 20.0, 30.0)
-
-    shimmer_delta = max(0.0, metrics["shimmer_pct"] - base_shimmer)
-    shimmer_rel = shimmer_delta / max(base_shimmer, 1.0)
-    shimmer_term = min(shimmer_rel * 20.0, 25.0)
-
-    pitch_shift_term = 0.0
-    if base_pitch > 0 and metrics["pitch_hz"] > 0:
-        rel_shift = abs(metrics["pitch_hz"] - base_pitch) / base_pitch
-        pitch_shift_term = min(rel_shift * 60.0, 15.0)
-
-    model_term = strain_prob * 30.0
-
-    severity = round(
-        float(np.clip(model_term + jitter_term + shimmer_term + pitch_shift_term, 0.0, 100.0)), 1
+    deviation_score = min(
+        100.0,
+        (pitch_shift * 90.0) + (jitter_rise * 38.0) + (shimmer_rise * 32.0),
     )
+
+    model_score = deviation_score
+    if VOICE_MODEL is not None:
+        try:
+            vec = metrics["feature_vector"]
+            expected = getattr(VOICE_MODEL, "n_features_in_", len(vec))
+            if len(vec) < expected:
+                vec = np.pad(vec, (0, expected - len(vec)))
+            elif len(vec) > expected:
+                vec = vec[:expected]
+            X = vec.reshape(1, -1)
+            if hasattr(VOICE_MODEL, "predict_proba"):
+                probs = VOICE_MODEL.predict_proba(X)[0]
+                model_score = float(probs[-1]) * 100.0
+            else:
+                pred = float(VOICE_MODEL.predict(X)[0])
+                model_score = 72.0 if pred >= 1 else 18.0
+        except Exception:
+            model_score = deviation_score
+
+    severity = round(min(100.0, max(0.0, 0.7 * deviation_score + 0.3 * model_score)), 1)
 
     if severity >= 65.0:
         risk = "red"
@@ -288,82 +305,182 @@ def compute_risk_and_severity(
     else:
         risk = "green"
 
-    return risk, severity
+    return severity, risk
+
+
+def build_fallback_advice(req: AdviceRequest) -> str:
+    lang = (req.language or "en").lower()
+    risk = (req.risk_level or "green").lower()
+
+    if risk == "calibrating":
+        day_num = min(max(req.baseline_samples, 1), 3)
+        if lang == "hi":
+            return (
+                f"बेसलाइन कैलिब्रेशन (दिन {day_num}/3) रिकॉर्ड हो गया है।\n"
+                "• अपनी सामान्य आवाज़ में प्रतिदिन एक बार जांच जारी रखें।\n"
+                "• गुनगुना पानी पिएं और गले को आराम दें।"
+            )
+        if lang == "ta":
+            return (
+                f"அடிப்படை அளவீடு (நாள் {day_num}/3) பதிவு செய்யப்பட்டுள்ளது.\n"
+                "• உங்கள் இயல்பான குரலில் தினமும் ஒருமுறை பரிசோதனையைத் தொடரவும்.\n"
+                "• வெதுவெதுப்பான நீர் அருந்தி குரலுக்கு ஓய்வு கொடுங்கள்."
+            )
+        return (
+            f"Baseline calibration Day {day_num}/3 saved.\n"
+            "• Continue recording once daily in your natural speaking voice.\n"
+            "• Stay hydrated with warm or room-temperature water."
+        )
+
+    if risk == "red":
+        if lang == "hi":
+            return (
+                "आपकी आवाज़ में सामान्य बेसलाइन की तुलना में अधिक तनाव दिख रहा है।\n"
+                "• आज बोलना कम करें और आवाज़ को पूरा आराम दें।\n"
+                "• पर्याप्त पानी पिएं और तेज़ आवाज़ या फुसफुसाने से बचें।\n"
+                "• यदि भारीपन 2–3 दिनों तक बना रहे, तो डॉक्टर से सलाह लें।"
+            )
+        if lang == "ta":
+            return (
+                "உங்கள் அடிப்படை அளவை விட குரல் சோர்வு அதிகமாக உள்ளது.\n"
+                "• இன்று அதிகம் பேசுவதைத் தவிர்த்து குரலுக்கு முழு ஓய்வு கொடுங்கள்.\n"
+                "• போதிய நீர் அருந்துங்கள்; சத்தமாகப் பேசுவதைத் தவிர்க்கவும்.\n"
+                "• குரல் மாற்றம் 2–3 நாட்களுக்கு மேல் நீடித்தால் மருத்துவரை அணுகவும்."
+            )
+        return (
+            "Noticeable vocal strain detected compared to your personal baseline.\n"
+            "• Rest your voice today and avoid shouting or whispering.\n"
+            "• Sip warm water frequently and avoid dry, dusty air.\n"
+            "• Consult a healthcare professional if hoarseness persists beyond 2–3 days."
+        )
+
+    if risk == "amber":
+        if lang == "hi":
+            return (
+                "आपकी आवाज़ में हल्का तनाव देखा गया है।\n"
+                "• बीच-बीच में 15–20 मिनट आवाज़ को आराम दें।\n"
+                "• गुनगुना पानी पिएं और कैफीन कम लें।"
+            )
+        if lang == "ta":
+            return (
+                "உங்கள் குரலில் லேசான சோர்வு தெரிகிறது.\n"
+                "• இடையிடையே 15–20 நிமிடங்கள் குரலுக்கு ஓய்வு கொடுங்கள்.\n"
+                "• வெதுவெதுப்பான நீர் அருந்துங்கள்."
+            )
+        return (
+            "Mild vocal fatigue detected relative to your baseline.\n"
+            "• Take short 15–20 minute voice breaks between speaking sessions.\n"
+            "• Drink plenty of water and limit excess caffeine."
+        )
+
+    if lang == "hi":
+        return (
+            "आपकी आवाज़ के संकेत आपके व्यक्तिगत बेसलाइन के अनुरूप सामान्य हैं।\n"
+            "• नियमित रूप से पानी पीते रहें और गले को हाइड्रेटेड रखें।"
+        )
+    if lang == "ta":
+        return (
+            "உங்கள் குரல் அளவீடுகள் உங்கள் இயல்பான நிலையில் சீராக உள்ளன.\n"
+            "• தொடர்ந்து போதிய நீர் அருந்தி குரல் நலத்தைப் பாதுகாக்கவும்."
+        )
+    return (
+        "Your vocal biomarkers are steady and aligned with your personal baseline.\n"
+        "• Keep hydrating regularly and maintain comfortable speaking volume."
+    )
 
 
 @app.get("/health")
 def health_check() -> Dict[str, Any]:
-    exists = MODEL_PATH.exists()
     return {
         "status": "ok",
-        "model_present": exists,
-        "frontend_present": (FRONTEND_DIR / "index.html").exists(),
+        "model_loaded": VOICE_MODEL is not None,
+        "frontend_ready": FRONTEND_DIR.exists(),
     }
 
 
 @app.get("/baseline")
 def get_baseline(username: str = Query("guest")) -> Dict[str, Any]:
-    return load_baseline(username)
+    state = load_user_state(username)
+    samples = len(state.get("baseline_records", []))
+    ready = samples >= 3
+    base = state.get("baseline", {})
+    return {
+        "username": state["username"],
+        "baseline_pitch_hz": base.get("pitch_hz", 0.0),
+        "baseline_jitter_pct": base.get("jitter_pct", 0.0),
+        "baseline_shimmer_pct": base.get("shimmer_pct", 0.0),
+        "baseline_samples": samples,
+        "baseline_days_required": 3,
+        "baseline_ready": ready,
+        "history": state.get("history", [])[-30:],
+    }
 
 
 @app.post("/analyze")
 async def analyze_voice(
     file: UploadFile = File(...),
-    set_baseline: bool = Form(False),
+    set_baseline: str = Form("false"),
     language: str = Form("en"),
     voice_profile: str = Form("auto"),
     username: str = Form("guest"),
 ) -> Dict[str, Any]:
-    suffix = Path(file.filename or "audio.wav").suffix or ".wav"
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="Empty audio file.")
+    suffix = Path(file.filename or "voice.wav").suffix or ".wav"
+    tmp_fd, tmp_path = tempfile.mkstemp(suffix=suffix)
+    os.close(tmp_fd)
 
-    tmp_path: Optional[str] = None
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            tmp.write(raw_bytes)
-            tmp_path = tmp.name
+        with open(tmp_path, "wb") as out_f:
+            shutil.copyfileobj(file.file, out_f)
 
-        bundle = load_model_bundle()
-        X, metrics = extract_34_features(tmp_path, voice_profile)
-        state = load_baseline(username)
+        y, sr = load_audio_mono_16k(tmp_path)
+        metrics = extract_acoustic_features(y, sr, voice_profile)
 
-        prev_count = int(state.get("baseline_samples", 0))
-        is_calibrating = prev_count < BASELINE_DAYS_REQUIRED
+        state = load_user_state(username)
+        force_baseline = str(set_baseline).strip().lower() in {"1", "true", "yes", "on"}
+        records: List[Dict[str, float]] = state.get("baseline_records", [])
 
-        if is_calibrating or set_baseline:
-            if metrics["pitch_hz"] > 0:
-                state["baseline_pitch_hz"] = _update_running_average(
-                    state.get("baseline_pitch_hz"), prev_count, metrics["pitch_hz"]
-                )
-            state["baseline_jitter_pct"] = _update_running_average(
-                state.get("baseline_jitter_pct"), prev_count, metrics["jitter_pct"]
+        if force_baseline or len(records) < 3:
+            records.append(
+                {
+                    "pitch_hz": metrics["pitch_hz"],
+                    "jitter_pct": metrics["jitter_pct"],
+                    "shimmer_pct": metrics["shimmer_pct"],
+                }
             )
-            state["baseline_shimmer_pct"] = _update_running_average(
-                state.get("baseline_shimmer_pct"), prev_count, metrics["shimmer_pct"]
-            )
-            state["baseline_samples"] = prev_count + 1
+            if len(records) > 3:
+                records = records[-3:]
+            state["baseline_records"] = records
 
-        baseline_ready = int(state["baseline_samples"]) >= BASELINE_DAYS_REQUIRED
-        state["baseline_ready"] = baseline_ready
+        samples = len(records)
+        baseline_ready = samples >= 3
 
-        if is_calibrating:
-            risk_level = "calibrating"
-            severity_score = 0.0
+        if samples > 0:
+            baseline = {
+                "pitch_hz": round(float(np.mean([r["pitch_hz"] for r in records])), 1),
+                "jitter_pct": round(float(np.mean([r["jitter_pct"] for r in records])), 2),
+                "shimmer_pct": round(float(np.mean([r["shimmer_pct"] for r in records])), 2),
+            }
         else:
-            risk_level, severity_score = compute_risk_and_severity(bundle, X, metrics, state)
+            baseline = {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0}
 
+        state["baseline"] = baseline
+        severity_score, risk_level = score_vocal_strain(metrics, baseline, baseline_ready)
+
+        now = datetime.utcnow()
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "date": now.strftime("%Y-%m-%d"),
+            "timestamp": now.isoformat() + "Z",
             "pitch_hz": metrics["pitch_hz"],
             "jitter_pct": metrics["jitter_pct"],
             "shimmer_pct": metrics["shimmer_pct"],
             "severity_score": severity_score,
             "risk_level": risk_level,
         }
-        state["history"].append(entry)
-        save_baseline(state, username)
+        history = state.get("history", [])
+        history.append(entry)
+        state["history"] = history[-30:]
+
+        save_user_state(username, state)
 
         return {
             "username": state["username"],
@@ -372,111 +489,60 @@ async def analyze_voice(
             "shimmer_pct": metrics["shimmer_pct"],
             "severity_score": severity_score,
             "risk_level": risk_level,
-            "baseline_pitch_hz": state.get("baseline_pitch_hz"),
-            "baseline_jitter_pct": state.get("baseline_jitter_pct"),
-            "baseline_shimmer_pct": state.get("baseline_shimmer_pct"),
-            "baseline_samples": state["baseline_samples"],
-            "baseline_days_required": BASELINE_DAYS_REQUIRED,
+            "baseline_pitch_hz": baseline["pitch_hz"],
+            "baseline_jitter_pct": baseline["jitter_pct"],
+            "baseline_shimmer_pct": baseline["shimmer_pct"],
+            "baseline_samples": samples,
+            "baseline_days_required": 3,
             "baseline_ready": baseline_ready,
             "history": state["history"],
-            "language": language,
-            "voice_profile": voice_profile,
         }
-    except HTTPException:
-        raise
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as exc:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Audio processing error: {exc}")
     finally:
-        if tmp_path and os.path.exists(tmp_path):
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        gc.collect()
 
 
 @app.post("/advice")
 def generate_advice(req: AdviceRequest) -> Dict[str, str]:
-    lang = req.language.lower()
-
-    if req.risk_level.lower() == "calibrating":
-        day_num = min(req.baseline_samples, BASELINE_DAYS_REQUIRED)
-        if lang.startswith("hi"):
-            if day_num >= BASELINE_DAYS_REQUIRED:
-                return {
-                    "advice": (
-                        f"दिन {day_num}/{BASELINE_DAYS_REQUIRED} पूरा हुआ! आपका व्यक्तिगत वॉइस बेसलाइन "
-                        f"({req.baseline_pitch_hz} Hz) तैयार है। अगली जांच से आपकी आवाज़ की तुलना आपके अपने बेसलाइन से की जाएगी।"
-                    )
-                }
-            return {
-                "advice": (
-                    f"बेसलाइन कैलिब्रेशन दिन {day_num}/{BASELINE_DAYS_REQUIRED} रिकॉर्ड हो गया है। "
-                    f"आपकी सामान्य आवाज़ को समझने के लिए कुल 3 दिन रिकॉर्ड करें, उसके बाद व्यक्तिगत परिणाम शुरू होंगे।"
-                )
-            }
-        if day_num >= BASELINE_DAYS_REQUIRED:
-            return {
-                "advice": (
-                    f"Calibration Day {day_num} of {BASELINE_DAYS_REQUIRED} complete! Your personal voice baseline "
-                    f"({req.baseline_pitch_hz} Hz) is now locked in. Starting with your next check-up, all scores "
-                    f"will be measured against your own voice."
-                )
-            }
-        return {
-            "advice": (
-                f"Baseline Calibration Day {day_num} of {BASELINE_DAYS_REQUIRED} saved. "
-                f"Record for {BASELINE_DAYS_REQUIRED - day_num} more day(s) so Eco de Salud can learn your normal voice "
-                f"and score future check-ups against your personal baseline."
-            )
-        }
-
-    fallback = (
-        "Your voice check shows elevated strain compared to your personal baseline. Rest your voice, stay hydrated, "
-        "avoid shouting or throat clearing, and re-check later. Consult a doctor if hoarseness "
-        "or vocal fatigue persists for more than a few days."
-        if lang.startswith("en")
-        else "आपके व्यक्तिगत बेसलाइन की तुलना में आवाज़ में तनाव के संकेत दिखे हैं। आवाज़ को आराम दें, पर्याप्त पानी पिएं, "
-        "ज़ोर से बोलने या गला साफ़ करने से बचें और बाद में दोबारा जांच करें। यदि भारीपन कुछ दिनों से अधिक रहे तो डॉक्टर से संपर्क करें।"
-    )
-
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return {"advice": fallback}
+    if not api_key or genai is None:
+        return {"advice": build_fallback_advice(req)}
 
+    lang_name = {"hi": "Hindi", "ta": "Tamil"}.get((req.language or "en").lower(), "English")
+    prompt = (
+        f"You are a concise, supportive vocal wellness assistant. Respond in {lang_name} "
+        "in 3 short bullet points (under 65 words total, plain text without markdown bolding). "
+        f"Status: {req.risk_level.upper()}, Severity: {req.severity_score}/100, "
+        f"Pitch: {req.pitch_hz} Hz (Baseline: {req.baseline_pitch_hz} Hz), "
+        f"Jitter: {req.jitter_pct}%, Shimmer: {req.shimmer_pct}%. "
+        "Give practical hydration and voice-rest advice without diagnosing disease."
+    )
     try:
-        client = genai.Client(api_key=api_key, http_options={"timeout": 8000})
-        lang_instruction = (
-            "Respond in Hindi."
-            if lang.startswith("hi")
-            else ("Respond in Tamil." if lang.startswith("ta") else "Respond in English.")
-        )
-        prompt = (
-            f"You are a voice-biomarker wellness assistant. {lang_instruction} "
-            f"Give concise, practical non-diagnostic guidance in plain text (no markdown asterisks) "
-            f"comparing the user's current voice against their personal 3-day baseline: "
-            f"risk_level={req.risk_level}, severity_score={req.severity_score}, "
-            f"pitch_hz={req.pitch_hz}, baseline_pitch_hz={req.baseline_pitch_hz}, "
-            f"jitter_pct={req.jitter_pct}, shimmer_pct={req.shimmer_pct}. "
-            f"Include a clear note that this is screening/wellness information, not a medical diagnosis."
-        )
+        client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
         )
-        text = (getattr(response, "text", None) or "").strip()
-        return {"advice": text or fallback}
-    except Exception as exc:
-        print(f"[WARN] Gemini /advice fallback triggered: {exc}")
-        return {"advice": fallback}
+        text = (response.text or "").strip()
+        return {"advice": text if text else build_fallback_advice(req)}
+    except Exception:
+        return {"advice": build_fallback_advice(req)}
 
 
-@app.get("/")
-def serve_index() -> FileResponse:
-    index_path = FRONTEND_DIR / "index.html"
-    if not index_path.exists():
-        raise HTTPException(status_code=404, detail="frontend/index.html not found")
-    return FileResponse(index_path)
+@app.post("/reset")
+def reset_user_data(username: str = Query("guest")) -> Dict[str, Any]:
+    safe_name = sanitize_username(username)
+    target = get_user_file(safe_name)
+    deleted = False
+    if target.exists():
+        target.unlink()
+        deleted = True
+    return {"status": "reset", "username": safe_name, "deleted": deleted}
 
 
 if FRONTEND_DIR.exists():
