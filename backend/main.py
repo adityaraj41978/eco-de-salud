@@ -1,219 +1,307 @@
-import asyncio
 import json
 import os
-import re
+import shutil
 import tempfile
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+import joblib
 import librosa
 import numpy as np
-from fastapi import FastAPI, UploadFile, File, Form
+import pandas as pd
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
+from pydantic import BaseModel
 
-app = FastAPI()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "voice_model.joblib")
+BASELINE_PATH = os.path.join(BASE_DIR, "baseline.json")
+
+app = FastAPI(title="Eco de Salud API")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-API_KEY = os.environ.get("GEMINI_API_KEY")
-client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-BASELINE_PATH = os.path.join(BASE_DIR, "baseline.json")
-
-DEFAULT_BASELINE = {
-    "baseline_avg": {"pitch_hz": 145.0, "jitter_pct": 0.45, "shimmer_pct": 2.8},
-    "history": [
-        {"day": "Day -3", "pitch_hz": 144.8, "jitter_pct": 0.47, "shimmer_pct": 2.8, "status": "green"},
-        {"day": "Day -2", "pitch_hz": 145.2, "jitter_pct": 0.45, "shimmer_pct": 2.8, "status": "green"},
-        {"day": "Yesterday", "pitch_hz": 145.5, "jitter_pct": 0.44, "shimmer_pct": 2.7, "status": "green"},
-    ],
-}
-
-if os.path.exists(BASELINE_PATH):
-    with open(BASELINE_PATH, "r") as f:
-        BASELINE_DATA = json.load(f)
-else:
-    BASELINE_DATA = DEFAULT_BASELINE
-
-LOW_QUALITY_ADVICE = {
-    "English": "The recording had too much background noise or was too quiet to read clearly. Please move to a quieter spot, hold the phone closer, and try again. This is a wellness screening aid, not a medical diagnosis.",
-    "Hindi": "रिकॉर्डिंग में पीछे का शोर ज़्यादा था या आवाज़ बहुत धीमी थी। कृपया शांत जगह पर जाएं, फोन को पास रखें और फिर से रिकॉर्ड करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-    "Tamil": "பதிவில் பின்னணி சத்தம் அதிகமாக உள்ளது அல்லது குரல் மிகவும் மெதுவாக உள்ளது. தயவுசெய்து அமைதியான இடத்திற்குச் சென்று, போனை அருகில் வைத்து மீண்டும் பதிவு செய்யவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
-    "Telugu": "రికార్డింగ్‌లో బ్యాక్‌గ్రౌండ్ శబ్దం ఎక్కువగా ఉంది లేదా గొంతు చాలా తక్కువగా ఉంది. దయచేసి నిశ్శబ్ద ప్రదేశానికి వెళ్లి, ఫోన్‌ను దగ్గరగా పట్టుకుని మళ్లీ ప్రయత్నించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
-}
-
-FALLBACK_ADVICE = {
-    "green": {
-        "English": "Your voice biomarkers are steady and close to your personal 30-day baseline today. No clinic visit is needed right now; keep staying hydrated and check in again tomorrow. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आज आपकी आवाज़ के संकेत आपके 30-दिन के सामान्य स्तर के करीब और स्थिर हैं। अभी डॉक्टर के पास जाने की ज़रूरत नहीं है, पानी पीते रहें और कल फिर जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "இன்று உங்கள் குரல் அளவுகள் உங்கள் வழக்கமான 30-நாள் நிலைக்கு அருகில் சீராக உள்ளன. இப்போது மருத்துவரை அணுகத் தேவையில்லை; நிறைய தண்ணீர் குடித்துவிட்டு நாளை மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
-        "Telugu": "ఈరోజు మీ గొంతు సంకేతాలు మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌కు దగ్గరగా మరియు స్థిరంగా ఉన్నాయి. ఇప్పుడు డాక్టర్‌ను కలవాల్సిన అవసరం లేదు; నీరు బాగా తాగి రేపు మళ్లీ పరీక్షించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
-    },
-    "amber": {
-        "English": "Your voice shows mild changes in stability compared to your personal 30-day baseline. Rest your voice, drink warm fluids, and re-check in 24 hours before deciding on a clinic visit. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आपकी आवाज़ की स्थिरता में आपके 30-दिन के सामान्य स्तर से हल्का बदलाव दिख रहा है। अपनी आवाज़ को आराम दें, गुनगुना पानी पिएं और 24 घंटे में फिर से जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "உங்கள் 30-நாள் வழக்கமான நிலையை விட இன்று குரலில் சிறிய மாற்றம் தெரிகிறது. குரலுக்கு ஓய்வு கொடுத்து, வெதுவெதுப்பான நீர் அருந்தி 24 மணி நேரத்தில் மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
-        "Telugu": "మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌తో పోలిస్తే మీ గొంతులో స్వల్ప మార్పు కనిపిస్తోంది. గొంతుకు విశ్రాంతి ఇచ్చి, గోరువెచ్చని నీరు తాగి 24 గంటల్లో మళ్లీ పరీక్షించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
-    },
-    "red": {
-        "English": "Your voice shows noticeable strain and irregular stability compared to your personal 30-day baseline. Please rest your voice and schedule a visit with a doctor or clinic soon. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आपकी आवाज़ में आपके 30-दिन के सामान्य स्तर की तुलना में स्पष्ट तनाव और बदलाव दिख रहा है। कृपया आवाज़ को आराम दें और जल्द ही डॉक्टर या क्लिनिक में जांच कराएं। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "உங்கள் 30-நாள் வழக்கமான நிலையை விட குரலில் அதிக சோர்வு மற்றும் மாற்றம் தெரிகிறது. தயவுசெய்து குரலுக்கு ஓய்வு கொடுத்து, விரைவில் மருத்துவர் அல்லது மருத்துவமனையை அணுகவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
-        "Telugu": "మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌తో పోలిస్తే మీ గొంతులో స్పష్టమైన ఒత్తిడి మరియు మార్పు కనిపిస్తోంది. దయచేసి గొంతుకు విశ్రాంతి ఇచ్చి త్వరలో డాక్టర్ లేదా క్లినిక్‌ను సంప్రదించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
-    },
-}
+class AdviceRequest(BaseModel):
+    risk_level: str
+    severity_score: float
+    pitch_hz: float
+    jitter_pct: float
+    shimmer_pct: float
+    baseline_pitch_hz: Optional[float] = None
+    language: str = "en"
 
 
-def extract_voice_features(file_path: str):
-    try:
-        y, sr = librosa.load(file_path, sr=8000, duration=10.0)
-        if len(y) < 1024 or float(np.max(np.abs(y))) < 1e-4:
-            return {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0}, True
+def load_model_bundle() -> Optional[Dict[str, Any]]:
+    if not os.path.exists(MODEL_PATH):
+        return None
+    loaded = joblib.load(MODEL_PATH)
+    if isinstance(loaded, dict) and "pipeline" in loaded and "feature_cols" in loaded:
+        return loaded
+    return {"pipeline": loaded, "feature_cols": ["pitch_hz", "jitter_pct", "shimmer_pct"]}
 
-        rms = librosa.feature.rms(y=y)[0]
-        noise_floor = float(np.percentile(rms, 20)) + 1e-6
-        speech_peak = float(np.percentile(rms, 90))
-        snr_ratio = speech_peak / noise_floor
 
-        f0 = librosa.yin(y, fmin=65, fmax=500, sr=sr, hop_length=512)
-        voiced_f0 = f0[(f0 > 65) & (f0 < 500)]
+MODEL_BUNDLE = load_model_bundle()
 
-        if len(voiced_f0) < 2 or snr_ratio < 1.8:
-            return {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0}, True
 
-        mean_pitch = float(np.mean(voiced_f0))
-        periods = 1.0 / voiced_f0
-        mean_period = float(np.mean(periods))
-        jitter = (
-            float(np.mean(np.abs(np.diff(periods))) / mean_period * 100)
-            if mean_period > 0
-            else 0.0
-        )
-
-        voiced_rms = rms[rms > np.percentile(rms, 20)]
-        mean_rms = float(np.mean(voiced_rms)) if len(voiced_rms) > 1 else 0.0
-        shimmer = (
-            float(np.mean(np.abs(np.diff(voiced_rms))) / mean_rms * 100)
-            if mean_rms > 0
-            else 0.0
-        )
-
+def load_baseline() -> Dict[str, Any]:
+    if not os.path.exists(BASELINE_PATH):
         return {
-            "pitch_hz": round(mean_pitch, 2),
-            "jitter_pct": round(jitter, 2),
-            "shimmer_pct": round(shimmer, 2),
-        }, False
-    except Exception as e:
-        print(f"Feature extraction error: {e}")
-        return {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0}, True
+            "user_id": "default_user",
+            "baseline_avg": None,
+            "history": [],
+        }
+    with open(BASELINE_PATH, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        return {"user_id": "default_user", "baseline_avg": None, "history": []}
+    if not isinstance(data.get("history"), list):
+        data["history"] = []
+    if "baseline_avg" not in data:
+        data["baseline_avg"] = None
+    return data
 
 
-async def generate_advice(
-    base: dict,
-    current: dict,
-    jitter_diff: float,
-    shimmer_diff: float,
-    severity: str,
-    language: str,
-) -> str:
-    fallback = FALLBACK_ADVICE.get(severity, FALLBACK_ADVICE["green"]).get(
-        language, FALLBACK_ADVICE[severity]["English"]
+def save_baseline(data: Dict[str, Any]) -> None:
+    with open(BASELINE_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+
+def extract_voice_features_from_array(y: np.ndarray, sr: int) -> Dict[str, float]:
+    y = np.asarray(y, dtype=np.float32).flatten()
+    if len(y) < 1024 or float(np.max(np.abs(y))) < 1e-6:
+        raise ValueError("Audio clip is too quiet or too short for analysis.")
+
+    y_trimmed, _ = librosa.effects.trim(y, top_db=25)
+    if len(y_trimmed) < 1024:
+        y_trimmed = y
+
+    peak = float(np.max(np.abs(y_trimmed)))
+    if peak < 1e-6:
+        raise ValueError("Audio signal has near-zero amplitude.")
+    y_norm = y_trimmed / peak
+
+    rms = librosa.feature.rms(y=y_norm)[0]
+    f0 = librosa.yin(y_norm, fmin=65, fmax=500, sr=sr, hop_length=512)
+    voiced_f0 = f0[(f0 > 65) & (f0 < 500)]
+
+    if len(voiced_f0) < 2:
+        raise ValueError("No clear voiced pitch detected. Speak or sustain 'aaa' clearly.")
+
+    mean_pitch = float(np.mean(voiced_f0))
+    std_pitch = float(np.std(voiced_f0))
+
+    periods = 1.0 / voiced_f0
+    mean_period = float(np.mean(periods))
+    jitter = (
+        float(np.mean(np.abs(np.diff(periods))) / mean_period * 100)
+        if mean_period > 0
+        else 0.0
     )
 
-    if client is None:
-        return fallback
+    voiced_rms = rms[rms > np.percentile(rms, 20)]
+    mean_rms = float(np.mean(voiced_rms)) if len(voiced_rms) > 1 else 0.0
+    shimmer = (
+        float(np.mean(np.abs(np.diff(voiced_rms))) / mean_rms * 100)
+        if mean_rms > 0
+        else 0.0
+    )
 
-    next_step_rule = {
-        "green": "Tell them no clinic visit is needed right now and to check in again tomorrow.",
-        "amber": "Tell them to rest their voice, drink warm fluids, and re-check in 24 hours.",
-        "red": "Tell them to rest their voice and schedule a doctor or clinic visit soon.",
-    }.get(severity, "")
+    centroid = librosa.feature.spectral_centroid(y=y_norm, sr=sr)[0]
+    bandwidth = librosa.feature.spectral_bandwidth(y=y_norm, sr=sr)[0]
+    zcr = librosa.feature.zero_crossing_rate(y=y_norm)[0]
+    mfcc = librosa.feature.mfcc(y=y_norm, sr=sr, n_mfcc=13)
 
-    prompt = f"""
-    You are Eco de Salud, a calm community health-screening assistant (not a doctor).
-    User's personal 30-day baseline: {base}
-    Today's voice check: {current}
-    Personal drift from baseline: jitter_diff={jitter_diff:+.2f}%, shimmer_diff={shimmer_diff:+.2f}%
-    Triage level: {severity.upper()}
-    Language: {language}
+    feats: Dict[str, float] = {
+        "pitch_hz": round(mean_pitch, 2),
+        "pitch_std": round(std_pitch, 2),
+        "jitter_pct": round(jitter, 2),
+        "shimmer_pct": round(shimmer, 2),
+        "centroid_mean": round(float(np.mean(centroid)), 2),
+        "centroid_std": round(float(np.std(centroid)), 2),
+        "bandwidth_mean": round(float(np.mean(bandwidth)), 2),
+        "zcr_mean": round(float(np.mean(zcr)), 5),
+    }
 
-    Write a 2-to-3 sentence plain-language summary strictly in {language} explaining:
-    1. Whether their voice changed compared to their personal 30-day baseline and how serious it is.
-    2. What to do next: {next_step_rule}
-    3. A brief reminder that this is a screening aid, not a medical diagnosis.
+    for i in range(mfcc.shape[0]):
+        feats[f"mfcc_{i+1}_mean"] = round(float(np.mean(mfcc[i])), 4)
+        feats[f"mfcc_{i+1}_std"] = round(float(np.std(mfcc[i])), 4)
 
-    Rules:
-    - Plain text only. Do NOT use Markdown, bullet points, asterisks, or emojis (this will be read aloud by text-to-speech).
-    """
+    return feats
 
-    try:
-        response = await asyncio.wait_for(
-            asyncio.to_thread(
-                client.models.generate_content,
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-            ),
-            timeout=8.0,
-        )
-        text = (response.text or "").strip()
-        text = re.sub(r"[*_#`]", "", text)
-        return text if text else fallback
-    except Exception as e:
-        print(f"Gemini fallback triggered ({e})")
-        return fallback
+
+def extract_voice_features(file_path: str) -> Dict[str, float]:
+    y, sr = librosa.load(file_path, sr=8000, duration=10.0)
+    return extract_voice_features_from_array(y, int(sr))
+
+
+def compute_heuristic_severity(features: Dict[str, float], baseline_pitch: Optional[float]) -> float:
+    jitter_val = float(features.get("jitter_pct", 0.0) or 0.0)
+    shimmer_val = float(features.get("shimmer_pct", 0.0) or 0.0)
+    pitch_val = float(features.get("pitch_hz", 0.0) or 0.0)
+
+    jitter_score = min(max((jitter_val - 1.0) / 3.0, 0.0), 1.0)
+    shimmer_score = min(max((shimmer_val - 3.0) / 8.0, 0.0), 1.0)
+
+    if isinstance(baseline_pitch, (int, float)) and baseline_pitch > 0:
+        pitch_shift = abs(pitch_val - float(baseline_pitch)) / float(baseline_pitch)
+        pitch_score = min(max(pitch_shift / 0.25, 0.0), 1.0)
+    else:
+        pitch_score = 0.0
+
+    raw = 0.4 * jitter_score + 0.4 * shimmer_score + 0.2 * pitch_score
+    return round(min(max(raw * 100.0, 5.0), 95.0), 1)
+
+
+def compute_hybrid_severity(features: Dict[str, float], baseline_pitch: Optional[float]) -> float:
+    heuristic = compute_heuristic_severity(features, baseline_pitch)
+
+    if MODEL_BUNDLE is None:
+        return heuristic
+
+    pipeline = MODEL_BUNDLE["pipeline"]
+    feature_cols: List[str] = MODEL_BUNDLE["feature_cols"]
+    row = {col: float(features.get(col, 0.0) or 0.0) for col in feature_cols}
+    X = pd.DataFrame([row], columns=feature_cols)
+
+    if hasattr(pipeline, "predict_proba"):
+        ml_prob = float(pipeline.predict_proba(X)[0][1]) * 100.0
+    else:
+        ml_prob = float(pipeline.predict(X)[0]) * 100.0
+
+    blended = 0.65 * ml_prob + 0.35 * heuristic
+    return round(min(max(blended, 0.0), 100.0), 1)
+
+
+def classify_risk(severity_score: float) -> str:
+    if severity_score < 35.0:
+        return "green"
+    if severity_score < 65.0:
+        return "amber"
+    return "red"
+
+
+@app.get("/health")
+def health() -> Dict[str, Any]:
+    return {
+        "status": "ok",
+        "model_loaded": MODEL_BUNDLE is not None,
+        "feature_count": len(MODEL_BUNDLE["feature_cols"]) if MODEL_BUNDLE else 0,
+    }
+
+
+@app.get("/baseline")
+def get_baseline() -> Dict[str, Any]:
+    return load_baseline()
 
 
 @app.post("/analyze")
 async def analyze_voice(
-    audio: UploadFile = File(...),
-    language: str = Form("English"),
-):
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
-        tmp.write(await audio.read())
-        tmp_path = tmp.name
+    file: UploadFile = File(...),
+    language: str = Form("en"),
+    set_baseline: bool = Form(False),
+) -> Dict[str, Any]:
+    suffix = os.path.splitext(file.filename or "audio.wav")[1] or ".wav"
+    tmp_path = None
 
     try:
-        current, low_quality = extract_voice_features(tmp_path)
-        base = BASELINE_DATA["baseline_avg"]
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            shutil.copyfileobj(file.file, tmp)
+            tmp_path = tmp.name
 
-        if low_quality:
-            severity = "amber"
-            advice = LOW_QUALITY_ADVICE.get(language, LOW_QUALITY_ADVICE["English"])
-            updated_history = BASELINE_DATA["history"]
-        else:
-            jitter_diff = current["jitter_pct"] - base["jitter_pct"]
-            shimmer_diff = current["shimmer_pct"] - base["shimmer_pct"]
+        features = extract_voice_features(tmp_path)
+        baseline_data = load_baseline()
+        history: List[Dict[str, Any]] = baseline_data["history"]
 
-            if jitter_diff > 0.6 or shimmer_diff > 2.5:
-                severity = "red"
-            elif jitter_diff > 0.25 or shimmer_diff > 1.0:
-                severity = "amber"
-            else:
-                severity = "green"
+        raw_base = baseline_data.get("baseline_avg")
+        base_pitch: Optional[float] = float(raw_base) if isinstance(raw_base, (int, float)) else None
 
-            advice = await generate_advice(
-                base, current, jitter_diff, shimmer_diff, severity, language
+        severity = compute_hybrid_severity(features, base_pitch)
+        risk_level = classify_risk(severity)
+
+        entry = {
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "pitch_hz": features["pitch_hz"],
+            "jitter_pct": features["jitter_pct"],
+            "shimmer_pct": features["shimmer_pct"],
+            "severity_score": severity,
+            "risk_level": risk_level,
+        }
+        history.append(entry)
+        history = history[-30:]
+
+        if set_baseline or base_pitch is None:
+            cal_samples = history[:3]
+            baseline_data["baseline_avg"] = round(
+                float(np.mean([float(item["pitch_hz"]) for item in cal_samples])), 2
             )
-            updated_history = BASELINE_DATA["history"] + [
-                {
-                    "day": "Today",
-                    "pitch_hz": current["pitch_hz"],
-                    "jitter_pct": current["jitter_pct"],
-                    "shimmer_pct": current["shimmer_pct"],
-                    "status": severity,
-                }
-            ]
+
+        baseline_data["history"] = history
+        save_baseline(baseline_data)
 
         return {
-            "severity": severity,
-            "features": current,
-            "baseline": base,
-            "advice": advice,
-            "history": updated_history,
+            "pitch_hz": features["pitch_hz"],
+            "pitch_std": features["pitch_std"],
+            "jitter_pct": features["jitter_pct"],
+            "shimmer_pct": features["shimmer_pct"],
+            "severity_score": severity,
+            "risk_level": risk_level,
+            "baseline_pitch_hz": baseline_data.get("baseline_avg"),
+            "history": history,
+            "language": language,
+            "features": features,
         }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Audio analysis failed: {exc}") from exc
     finally:
-        if os.path.exists(tmp_path):
+        if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+@app.post("/advice")
+def generate_advice(req: AdviceRequest) -> Dict[str, str]:
+    fallback = (
+        "Your voice check shows elevated strain indicators. Rest your voice, stay hydrated, "
+        "avoid shouting or throat clearing, and re-check later. Consult a doctor if hoarseness "
+        "or vocal fatigue persists for more than a few days."
+        if req.language.lower().startswith("en")
+        else "आपकी आवाज़ की जांच में तनाव के संकेत दिखे हैं। आवाज़ को आराम दें, पर्याप्त पानी पिएं, "
+        "ज़ोर से बोलने या गला साफ़ करने से बचें और बाद में दोबारा जांच करें। यदि आवाज़ में भारीपन या "
+        "थकान कुछ दिनों से अधिक रहे तो डॉक्टर से संपर्क करें।"
+    )
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return {"advice": fallback}
+
+    try:
+        client = genai.Client(api_key=api_key)
+        lang_instruction = (
+            "Respond in Hindi." if req.language.lower().startswith("hi") else "Respond in English."
+        )
+        prompt = (
+            f"You are a voice-biomarker wellness assistant. {lang_instruction} "
+            f"Give concise, practical non-diagnostic guidance based on: "
+            f"risk_level={req.risk_level}, severity_score={req.severity_score}, "
+            f"pitch_hz={req.pitch_hz}, baseline_pitch_hz={req.baseline_pitch_hz}, "
+            f"jitter_pct={req.jitter_pct}, shimmer_pct={req.shimmer_pct}. "
+            f"Include a clear note that this is screening/wellness information, not a medical diagnosis."
+        )
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+        )
+        text = (getattr(response, "text", None) or "").strip()
+        return {"advice": text or fallback}
+    except Exception as exc:
+        print(f"[WARN] Gemini /advice fallback triggered: {exc}")
+        return {"advice": fallback}
