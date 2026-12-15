@@ -30,12 +30,10 @@ let countdownInterval;
 let secondsLeft = 30;
 let isRecording = false;
 
-// Live visualizer state
 let liveAudioCtx = null;
 let liveAnalyser = null;
 let liveAnimId = null;
 
-// Theme, elder text-size & active user state
 let currentTheme = "light";
 let largeTextEnabled = false;
 let currentUsername = "guest";
@@ -164,10 +162,10 @@ audioUpload?.addEventListener("change", async (e) => {
     const wavBlob = file.name.toLowerCase().endsWith(".wav")
       ? file
       : await convertToWav(file);
-    await sendToBackend(wavBlob);
+    await sendToBackend(wavBlob, "voice.wav");
   } catch (err) {
     console.warn("Browser WAV conversion failed, sending raw file:", err);
-    await sendToBackend(file);
+    await sendToBackend(file, file.name || "audio.webm");
   } finally {
     audioUpload.value = "";
   }
@@ -263,29 +261,38 @@ function stopVisualizer() {
 }
 
 async function startRecording() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert("Microphone recording requires an HTTPS link. Use the Upload Audio option or open via HTTPS.");
+    return;
+  }
+
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (err) {
     console.error("Microphone error:", err);
-    alert("Microphone access was blocked. Allow the mic in your browser, or upload a .wav file instead.");
+    alert("Microphone access was blocked. Allow the mic in your browser, or upload an audio file instead.");
     return;
   }
 
   mediaRecorder = new MediaRecorder(stream);
   audioChunks = [];
 
-  mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+  };
   mediaRecorder.onstop = async () => {
     stopVisualizer();
     stream.getTracks().forEach((t) => t.stop());
-    const recorded = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+    const mime = mediaRecorder.mimeType || "audio/webm";
+    const recorded = new Blob(audioChunks, { type: mime });
+    const rawExt = mime.includes("mp4") ? "voice.mp4" : mime.includes("ogg") ? "voice.ogg" : "voice.webm";
     try {
       const wavBlob = await convertToWav(recorded);
-      await sendToBackend(wavBlob);
+      await sendToBackend(wavBlob, "voice.wav");
     } catch (err) {
-      console.error("Recording processing failed:", err);
-      alert("Could not process the recording. Please try again or upload a .wav file.");
+      console.warn("WAV conversion failed on device, sending raw recording:", err);
+      await sendToBackend(recorded, rawExt);
     }
   };
 
@@ -419,13 +426,13 @@ async function fetchAdvice(analysisData, langCode) {
   }
 }
 
-async function sendToBackend(blob) {
+async function sendToBackend(blob, filename = "voice.wav") {
   loadingState?.classList.remove("hidden");
   resultSection?.classList.add("hidden");
 
   const langCode = getBackendLangCode();
   const formData = new FormData();
-  formData.append("file", blob, "voice.wav");
+  formData.append("file", blob, filename);
   formData.append("set_baseline", String(Boolean(setBaselineCheckbox?.checked)));
   formData.append("language", langCode);
   formData.append("voice_profile", voiceProfileSelect?.value || "auto");
@@ -434,16 +441,21 @@ async function sendToBackend(blob) {
   try {
     const res = await fetch(ANALYZE_URL, { method: "POST", body: formData });
     if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status}: ${errText}`);
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson.detail) detail = `${detail}: ${errJson.detail}`;
+      } catch (_) {
+        const errText = await res.text();
+        if (errText) detail = `${detail}: ${errText.slice(0, 140)}`;
+      }
+      throw new Error(detail);
     }
     const data = await res.json();
 
-    // Render metrics & 30-day chart immediately without waiting for Gemini
     renderResult({ ...data, advice: "Generating personalized advice..." });
     loadingState?.classList.add("hidden");
 
-    // Fetch advice in the background with an 8s timeout
     const advice = await fetchAdvice(data, langCode);
     const cleanedAdvice = formatCleanAdvice(advice);
     if (adviceText) {
@@ -452,7 +464,7 @@ async function sendToBackend(blob) {
     }
     speakAdvice(cleanedAdvice);
   } catch (err) {
-    alert("Backend error: check your server terminal.");
+    alert(`Backend error: ${err.message || err}`);
     console.error(err);
   } finally {
     loadingState?.classList.add("hidden");
