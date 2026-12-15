@@ -10,4 +10,4 @@ scipy
 scikit-learn
 joblib
 google-genai
-pydantic
+pydantics

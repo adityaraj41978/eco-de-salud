@@ -41,7 +41,6 @@ let currentUsername = "guest";
 function getBackendLangCode() {
   const val = (languageSelect?.value || "English").toLowerCase();
   if (val.startsWith("hi") || val.includes("hindi")) return "hi";
-  if (val.startsWith("ta") || val.includes("tamil")) return "ta";
   return "en";
 }
 
@@ -77,22 +76,38 @@ async function loadInitialBaseline() {
 function syncSharedPrefsFromSignIn() {
   try {
     const raw = localStorage.getItem("eco_de_salud_prefs_v1");
-    if (!raw) return;
-    const prefs = JSON.parse(raw);
-    if (typeof prefs.username === "string" && prefs.username.trim()) {
-      currentUsername = prefs.username.trim();
-    }
-    if (prefs.theme === "dark" || prefs.theme === "light") currentTheme = prefs.theme;
-    if (typeof prefs.largeText === "boolean") largeTextEnabled = prefs.largeText;
-    if (languageSelect) {
-      if (prefs.lang === "hi") languageSelect.value = "Hindi";
-      if (prefs.lang === "ta") languageSelect.value = "Tamil";
-      if (prefs.lang === "en") languageSelect.value = "English";
-    }
-    if (voiceProfileSelect && ["auto", "male", "female"].includes(prefs.voiceProfile)) {
-      voiceProfileSelect.value = prefs.voiceProfile;
+    if (raw) {
+      const prefs = JSON.parse(raw);
+      if (typeof prefs.username === "string" && prefs.username.trim()) {
+        currentUsername = prefs.username.trim();
+      }
+      if (prefs.theme === "dark" || prefs.theme === "light") currentTheme = prefs.theme;
+      if (typeof prefs.largeText === "boolean") largeTextEnabled = prefs.largeText;
+      if (languageSelect && prefs.lang) {
+        languageSelect.value = prefs.lang === "hi" ? "Hindi" : "English";
+      }
+      if (voiceProfileSelect && ["auto", "male", "female"].includes(prefs.voiceProfile)) {
+        voiceProfileSelect.value = prefs.voiceProfile;
+      }
     }
   } catch (_) {}
+
+  const qs = new URLSearchParams(window.location.search);
+  const qUser = qs.get("user");
+  const qLang = qs.get("lang");
+  const qProfile = qs.get("profile");
+  const qTheme = qs.get("theme");
+  const qLarge = qs.get("large");
+
+  if (qUser && qUser.trim()) currentUsername = qUser.trim();
+  if (qTheme === "dark" || qTheme === "light") currentTheme = qTheme;
+  if (qLarge === "1" || qLarge === "true") largeTextEnabled = true;
+  if (languageSelect && qLang) {
+    languageSelect.value = qLang === "hi" ? "Hindi" : "English";
+  }
+  if (voiceProfileSelect && qProfile && ["auto", "male", "female"].includes(qProfile)) {
+    voiceProfileSelect.value = qProfile;
+  }
 }
 
 function saveVoiceProfilePref() {
@@ -565,7 +580,7 @@ function speakAdvice(text) {
   setSpeakingState(false);
 
   const utter = new SpeechSynthesisUtterance(text);
-  const langMap = { English: "en-IN", Hindi: "hi-IN", Tamil: "ta-IN" };
+  const langMap = { English: "en-IN", Hindi: "hi-IN" };
   utter.lang = langMap[languageSelect?.value] || "en-IN";
 
   utter.onstart = () => setSpeakingState(true);

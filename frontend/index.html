@@ -6,6 +6,8 @@
   <title>Eco de Salud — Voice Biomarker Check-Up</title>
   <script>
     (function () {
+      const urlUser = new URLSearchParams(window.location.search).get("user");
+      if (urlUser && urlUser.trim()) return;
       try {
         const raw = localStorage.getItem("eco_de_salud_prefs_v1");
         const prefs = raw ? JSON.parse(raw) : null;
@@ -406,7 +408,6 @@
           <select id="languageSelect">
             <option value="English">English</option>
             <option value="Hindi">Hindi (हिन्दी)</option>
-            <option value="Tamil">Tamil (தமிழ்)</option>
           </select>
         </div>
 

@@ -320,12 +320,6 @@ def build_fallback_advice(req: AdviceRequest) -> str:
                 "• अपनी सामान्य आवाज़ में प्रतिदिन एक बार जांच जारी रखें।\n"
                 "• गुनगुना पानी पिएं और गले को आराम दें।"
             )
-        if lang == "ta":
-            return (
-                f"அடிப்படை அளவீடு (நாள் {day_num}/3) பதிவு செய்யப்பட்டுள்ளது.\n"
-                "• உங்கள் இயல்பான குரலில் தினமும் ஒருமுறை பரிசோதனையைத் தொடரவும்.\n"
-                "• வெதுவெதுப்பான நீர் அருந்தி குரலுக்கு ஓய்வு கொடுங்கள்."
-            )
         return (
             f"Baseline calibration Day {day_num}/3 saved.\n"
             "• Continue recording once daily in your natural speaking voice.\n"
@@ -339,13 +333,6 @@ def build_fallback_advice(req: AdviceRequest) -> str:
                 "• आज बोलना कम करें और आवाज़ को पूरा आराम दें।\n"
                 "• पर्याप्त पानी पिएं और तेज़ आवाज़ या फुसफुसाने से बचें।\n"
                 "• यदि भारीपन 2–3 दिनों तक बना रहे, तो डॉक्टर से सलाह लें।"
-            )
-        if lang == "ta":
-            return (
-                "உங்கள் அடிப்படை அளவை விட குரல் சோர்வு அதிகமாக உள்ளது.\n"
-                "• இன்று அதிகம் பேசுவதைத் தவிர்த்து குரலுக்கு முழு ஓய்வு கொடுங்கள்.\n"
-                "• போதிய நீர் அருந்துங்கள்; சத்தமாகப் பேசுவதைத் தவிர்க்கவும்.\n"
-                "• குரல் மாற்றம் 2–3 நாட்களுக்கு மேல் நீடித்தால் மருத்துவரை அணுகவும்."
             )
         return (
             "Noticeable vocal strain detected compared to your personal baseline.\n"
@@ -361,12 +348,6 @@ def build_fallback_advice(req: AdviceRequest) -> str:
                 "• बीच-बीच में 15–20 मिनट आवाज़ को आराम दें।\n"
                 "• गुनगुना पानी पिएं और कैफीन कम लें।"
             )
-        if lang == "ta":
-            return (
-                "உங்கள் குரலில் லேசான சோர்வு தெரிகிறது.\n"
-                "• இடையிடையே 15–20 நிமிடங்கள் குரலுக்கு ஓய்வு கொடுங்கள்.\n"
-                "• வெதுவெதுப்பான நீர் அருந்துங்கள்."
-            )
         return (
             "Mild vocal fatigue detected relative to your baseline.\n"
             "• Take short 15–20 minute voice breaks between speaking sessions.\n"
@@ -377,11 +358,6 @@ def build_fallback_advice(req: AdviceRequest) -> str:
         return (
             "आपकी आवाज़ के संकेत आपके व्यक्तिगत बेसलाइन के अनुरूप सामान्य हैं।\n"
             "• नियमित रूप से पानी पीते रहें और गले को हाइड्रेटेड रखें।"
-        )
-    if lang == "ta":
-        return (
-            "உங்கள் குரல் அளவீடுகள் உங்கள் இயல்பான நிலையில் சீராக உள்ளன.\n"
-            "• தொடர்ந்து போதிய நீர் அருந்தி குரல் நலத்தைப் பாதுகாக்கவும்."
         )
     return (
         "Your vocal biomarkers are steady and aligned with your personal baseline.\n"
@@ -513,7 +489,7 @@ def generate_advice(req: AdviceRequest) -> Dict[str, str]:
     if not api_key or genai is None:
         return {"advice": build_fallback_advice(req)}
 
-    lang_name = {"hi": "Hindi", "ta": "Tamil"}.get((req.language or "en").lower(), "English")
+    lang_name = "Hindi" if (req.language or "en").lower() == "hi" else "English"
     prompt = (
         f"You are a concise, supportive vocal wellness assistant. Respond in {lang_name} "
         "in 3 short bullet points (under 65 words total, plain text without markdown bolding). "
