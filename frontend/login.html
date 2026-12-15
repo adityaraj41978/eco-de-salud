@@ -188,30 +188,22 @@
       document.documentElement.classList.toggle("dark", isDark);
     });
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", function (e) {
       e.preventDefault();
       const username = usernameInput.value.trim();
       if (!username) return;
-
-      const prefs = {
-        username,
-        lang: langSelect.value,
-        voiceProfile: profileSelect.value,
-        theme: darkCheck.checked ? "dark" : "light",
-        largeText: largeCheck.checked,
-      };
+      const lang = langSelect.value;
+      const profile = profileSelect.value;
+      const theme = darkCheck.checked ? "dark" : "light";
+      const large = largeCheck.checked ? "1" : "0";
       try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        localStorage.setItem(
+          PREFS_KEY,
+          JSON.stringify({ username, lang, voiceProfile: profile, theme, largeText: large === "1" })
+        );
       } catch (_) {}
-
-      const params = new URLSearchParams({
-        user: username,
-        lang: langSelect.value,
-        profile: profileSelect.value,
-        theme: darkCheck.checked ? "dark" : "light",
-        large: largeCheck.checked ? "1" : "0",
-      });
-      window.location.href = `/index.html?${params.toString()}`;
+      const q = new URLSearchParams({ user: username, lang, profile, theme, large });
+      window.location.assign("/index.html?" + q.toString());
     });
   </script>
 </body>
