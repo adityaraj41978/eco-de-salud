@@ -1,30 +1,17 @@
 {
-  "user": "demo_user",
-  "baseline_avg": 111.27,
+  "baseline_pitch_hz": 120.61,
+  "baseline_jitter_pct": 11.43,
+  "baseline_shimmer_pct": 10.48,
+  "baseline_samples": 1,
+  "baseline_ready": false,
   "history": [
     {
-      "timestamp": "2026-12-15T06:07:10.262845Z",
-      "pitch_hz": 111.27,
-      "jitter_pct": 4.06,
-      "shimmer_pct": 9.56,
-      "severity_score": 81.9,
-      "risk_level": "red"
-    },
-    {
-      "timestamp": "2026-12-15T06:08:08.395717Z",
-      "pitch_hz": 111.27,
-      "jitter_pct": 4.06,
-      "shimmer_pct": 9.56,
-      "severity_score": 88.4,
-      "risk_level": "red"
-    },
-    {
-      "timestamp": "2026-12-15T06:10:25.828931Z",
-      "pitch_hz": 111.27,
-      "jitter_pct": 4.06,
-      "shimmer_pct": 9.56,
-      "severity_score": 81.9,
-      "risk_level": "red"
+      "timestamp": "2026-12-15T08:52:54.260280+00:00",
+      "pitch_hz": 120.61,
+      "jitter_pct": 11.43,
+      "shimmer_pct": 10.48,
+      "severity_score": 0.0,
+      "risk_level": "calibrating"
     }
   ]
 }

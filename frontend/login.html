@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco de Salud — Sign In</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            linen: {
+              50: '#FBF8F3',
+              100: '#F4EFE6',
+              200: '#E7DFD1',
+            },
+            eucalyptus: {
+              50: '#F2F8F5',
+              100: '#E8F3EE',
+              200: '#CBE3D8',
+            },
+            pine: {
+              500: '#40916C',
+              600: '#2D6A4F',
+              700: '#23533E',
+              800: '#1B4332',
+              900: '#112B20',
+            },
+            nocturne: {
+              950: '#0B1410',
+              900: '#111E18',
+              800: '#172820',
+              700: '#21382D',
+              600: '#2E4C3E',
+            },
+            ivory: {
+              100: '#F4F7F5',
+              200: '#D8E5DE',
+              300: '#B8CEC3',
+            },
+            terracotta: {
+              400: '#E08250',
+              500: '#C86D3B',
+              600: '#B05A2B',
+              700: '#8F461F',
+            },
+            slateink: {
+              700: '#334155',
+              800: '#1E293B',
+              900: '#0F172A',
+            }
+          },
+          animation: {
+            'wave-slow': 'wavePulse 3.6s ease-in-out infinite',
+            'wave-mid': 'wavePulse 2.8s ease-in-out infinite 0.4s',
+            'wave-fast': 'wavePulse 2.2s ease-in-out infinite 0.8s',
+            'drift-slow': 'ambientDrift 18s ease-in-out infinite',
+            'drift-reverse': 'ambientDriftAlt 22s ease-in-out infinite',
+          },
+          keyframes: {
+            wavePulse: {
+              '0%, 100%': { transform: 'scaleY(0.55)', opacity: '0.65' },
+              '50%': { transform: 'scaleY(1.15)', opacity: '1' },
+            },
+            ambientDrift: {
+              '0%, 100%': { transform: 'translate3d(0%, 0%, 0) scale(1)' },
+              '50%': { transform: 'translate3d(3.5%, -2.5%, 0) scale(1.06)' },
+            },
+            ambientDriftAlt: {
+              '0%, 100%': { transform: 'translate3d(0%, 0%, 0) scale(1)' },
+              '50%': { transform: 'translate3d(-3%, 3%, 0) scale(1.05)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      font-size: 100%;
+      transition: font-size 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+    html.text-large {
+      font-size: 118%;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FBF8F3;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    html.dark body {
+      background-color: #0B1410;
+      color: #F4F7F5;
+    }
+    .wave-bar {
+      transform-origin: center;
+    }
+
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(64, 145, 108, 0.13) 0%, transparent 44%),
+        radial-gradient(circle at 88% 18%, rgba(200, 109, 59, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(45, 106, 79, 0.11) 0%, transparent 48%),
+        linear-gradient(180deg, #FBF8F3 0%, #F7F3EA 52%, #F2F8F5 100%);
+    }
+
+    html.dark .ambient-backdrop {
+      background:
+        radial-gradient(circle at 14% 14%, rgba(70, 154, 118, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 86% 20%, rgba(224, 130, 80, 0.12) 0%, transparent 44%),
+        radial-gradient(circle at 50% 92%, rgba(52, 124, 94, 0.15) 0%, transparent 50%),
+        linear-gradient(180deg, #0B1410 0%, #0F1B15 54%, #111E18 100%);
+    }
+
+    .ambient-orb-pine {
+      position: absolute;
+      top: -10%;
+      left: -8%;
+      width: 46vw;
+      height: 46vw;
+      min-width: 320px;
+      min-height: 320px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(45, 106, 79, 0.14) 0%, rgba(232, 243, 238, 0.04) 68%, transparent 100%);
+      filter: blur(28px);
+    }
+
+    html.dark .ambient-orb-pine {
+      background: radial-gradient(circle, rgba(70, 154, 118, 0.18) 0%, rgba(23, 40, 32, 0.04) 68%, transparent 100%);
+    }
+
+    .ambient-orb-terracotta {
+      position: absolute;
+      bottom: -14%;
+      right: -6%;
+      width: 44vw;
+      height: 44vw;
+      min-width: 300px;
+      min-height: 300px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(200, 109, 59, 0.13) 0%, rgba(217, 119, 6, 0.05) 62%, transparent 100%);
+      filter: blur(32px);
+    }
+
+    html.dark .ambient-orb-terracotta {
+      background: radial-gradient(circle, rgba(224, 130, 80, 0.15) 0%, rgba(180, 90, 43, 0.04) 62%, transparent 100%);
+    }
+
+    .ambient-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      background-image: radial-gradient(rgba(27, 67, 50, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.12) 75%, transparent);
+    }
+
+    html.dark .ambient-grid {
+      opacity: 0.22;
+      background-image: radial-gradient(rgba(184, 206, 195, 0.22) 1px, transparent 1px);
+    }
+
+    #acousticAuraCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 140px;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    html.dark #acousticAuraCanvas {
+      opacity: 0.85;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-drift-slow,
+      .animate-drift-reverse,
+      .animate-wave-slow,
+      .animate-wave-mid,
+      .animate-wave-fast {
+        animation: none !important;
+      }
+      #acousticAuraCanvas {
+        opacity: 0.25;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-linen-50 dark:bg-nocturne-950 text-slateink-900 dark:text-ivory-100 antialiased selection:bg-eucalyptus-200 dark:selection:bg-nocturne-600 selection:text-pine-900 dark:selection:text-ivory-100 relative">
+
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb-pine animate-drift-slow"></div>
+    <div class="ambient-orb-terracotta animate-drift-reverse"></div>
+    <div class="ambient-grid"></div>
+  </div>
+  <canvas id="acousticAuraCanvas" aria-hidden="true"></canvas>
+
+  <!-- Top Navigation Bar -->
+  <header class="w-full border-b border-linen-200/90 dark:border-nocturne-700 bg-linen-50/85 dark:bg-nocturne-950/85 backdrop-blur-md sticky top-0 z-30 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 rounded-xl p-1">
+        <div class="w-11 h-11 rounded-2xl bg-pine-800 dark:bg-nocturne-700 flex items-center justify-center shadow-sm text-linen-50 shrink-0 ring-1 ring-pine-600/30 dark:ring-emerald-500/30">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18" />
+            <path d="M8 7v10" />
+            <path d="M16 7v10" />
+            <path d="M4 10v4" />
+            <path d="M20 10v4" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-xl font-bold tracking-tight text-pine-900 dark:text-ivory-100 block leading-none">Eco de Salud</span>
+          <span id="headerTagline" class="text-xs sm:text-sm font-medium text-pine-700 dark:text-ivory-300 mt-1 block">Echo of health — 30-second voice check-up</span>
+        </div>
+      </a>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false"
+          title="Switch between Light and Dark mode"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-linen-100 dark:bg-nocturne-800 hover:bg-linen-200/80 dark:hover:bg-nocturne-700 border border-linen-200 dark:border-nocturne-600 text-slateink-900 dark:text-ivory-100 font-semibold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 shadow-xs">
+          <svg id="themeIcon" class="w-4 h-4 text-pine-700 dark:text-terracotta-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span id="themeToggleLabel" class="text-xs font-semibold">Dark Mode</span>
+        </button>
+
+        <button type="button" id="textSizeBtn" onclick="toggleTextSize()" aria-pressed="false"
+          title="Enlarge all text in one tap"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-linen-100 dark:bg-nocturne-800 hover:bg-linen-200/80 dark:hover:bg-nocturne-700 border border-linen-200 dark:border-nocturne-600 text-slateink-900 dark:text-ivory-100 font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 shadow-xs">
+          <span id="textSizeIndicator" class="text-base leading-none text-pine-800 dark:text-emerald-300">A+</span>
+          <span id="textSizeLabel" class="text-xs font-semibold text-pine-800 dark:text-ivory-200">Larger Text</span>
+        </button>
+
+        <div class="flex items-center gap-2" role="group" aria-label="Language selection">
+          <span class="hidden md:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-slateink-700 dark:text-ivory-300 mr-1">
+            <svg class="w-4 h-4 mr-1 text-pine-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+            </svg>
+            Language
+          </span>
+          <div class="inline-flex rounded-2xl bg-linen-100 dark:bg-nocturne-800 p-1 border border-linen-200 dark:border-nocturne-600 shadow-inner">
+            <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-btn px-3 py-2 text-sm font-semibold rounded-xl transition-all bg-pine-800 dark:bg-[#347C5E] text-white shadow-sm">
+              English
+            </button>
+            <button type="button" onclick="setLanguage('hi')" data-lang="hi" class="lang-btn px-3 py-2 text-sm font-semibold rounded-xl transition-all text-slateink-800 dark:text-ivory-200 hover:bg-linen-200/70 dark:hover:bg-nocturne-700">
+              हिन्दी
+            </button>
+            <button type="button" onclick="setLanguage('ta')" data-lang="ta" class="lang-btn px-3 py-2 text-sm font-semibold rounded-xl transition-all text-slateink-800 dark:text-ivory-200 hover:bg-linen-200/70 dark:hover:bg-nocturne-700">
+              தமிழ்
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Split-Screen Content -->
+  <main class="flex-grow flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative z-10">
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+      <!-- Left Panel: Calming Acoustic Visual & Core Value Propositions -->
+      <section class="lg:col-span-6 space-y-6 order-2 lg:order-1">
+        <div class="rounded-3xl bg-eucalyptus-100/85 dark:bg-nocturne-900/90 backdrop-blur-sm border border-eucalyptus-200 dark:border-nocturne-700 p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-nocturne-800 text-pine-800 dark:text-ivory-100 text-xs sm:text-sm font-semibold border border-eucalyptus-200 dark:border-nocturne-600 shadow-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500 dark:bg-terracotta-400 animate-pulse"></span>
+              Voice as a Vital Sign
+            </span>
+            <span class="text-xs font-semibold text-pine-800 dark:text-ivory-200 bg-white/90 dark:bg-nocturne-800 px-3 py-1 rounded-full border border-eucalyptus-200 dark:border-nocturne-600">
+              On-Device DSP • Local Auth
+            </span>
+          </div>
+
+          <div class="my-6 py-6 px-4 rounded-2xl bg-linen-50/95 dark:bg-nocturne-800/90 border border-eucalyptus-200/80 dark:border-nocturne-700 flex flex-col items-center justify-center shadow-xs">
+            <svg class="w-full max-w-xs h-20 text-pine-600 dark:text-emerald-400" viewBox="0 0 260 80" fill="none" aria-label="Gentle acoustic voice wave illustration">
+              <rect class="wave-bar animate-wave-slow" x="14" y="28" width="6" height="24" rx="3" fill="#74B495" />
+              <rect class="wave-bar animate-wave-fast" x="30" y="18" width="6" height="44" rx="3" fill="#469A76" />
+              <rect class="wave-bar animate-wave-mid" x="46" y="10" width="6" height="60" rx="3" fill="#347C5E" />
+              <rect class="wave-bar animate-wave-slow" x="62" y="22" width="6" height="36" rx="3" fill="#469A76" />
+              <rect class="wave-bar animate-wave-fast" x="78" y="14" width="6" height="52" rx="3" fill="#2D6A4F" />
+              <rect class="wave-bar animate-wave-mid" x="94" y="6" width="6" height="68" rx="3" fill="#347C5E" />
+              <rect class="wave-bar animate-wave-slow" x="110" y="20" width="6" height="40" rx="3" fill="#469A76" />
+              <rect class="wave-bar animate-wave-fast" x="126" y="8" width="6" height="64" rx="3" fill="#E08250" />
+              <rect class="wave-bar animate-wave-mid" x="142" y="16" width="6" height="48" rx="3" fill="#347C5E" />
+              <rect class="wave-bar animate-wave-slow" x="158" y="12" width="6" height="56" rx="3" fill="#469A76" />
+              <rect class="wave-bar animate-wave-fast" x="174" y="24" width="6" height="32" rx="3" fill="#74B495" />
+              <rect class="wave-bar animate-wave-mid" x="190" y="14" width="6" height="52" rx="3" fill="#347C5E" />
+              <rect class="wave-bar animate-wave-slow" x="206" y="22" width="6" height="36" rx="3" fill="#469A76" />
+              <rect class="wave-bar animate-wave-fast" x="222" y="18" width="6" height="44" rx="3" fill="#74B495" />
+              <rect class="wave-bar animate-wave-mid" x="238" y="30" width="6" height="20" rx="3" fill="#9ACBB4" />
+            </svg>
+            <p id="wavePrompt" class="text-sm font-medium text-pine-900 dark:text-ivory-100 mt-2 text-center">
+              “Say ‘aaah’ and count 1 to 20 for 30 seconds”
+            </p>
+          </div>
+
+          <h1 id="heroTitle" class="text-2xl sm:text-3xl font-bold text-pine-900 dark:text-ivory-100 leading-snug">
+            Spot early health changes with a simple 30-second voice check-up.
+          </h1>
+          <p id="heroSubtitle" class="mt-3 text-base text-slateink-700 dark:text-ivory-300 leading-relaxed">
+            Built for elders and individuals to track respiratory, neurological, and mood shifts gently from any phone using their own 30-day voice baseline.
+          </p>
+
+          <div class="mt-6 space-y-3.5">
+            <div class="flex items-start gap-3.5 bg-linen-50/90 dark:bg-nocturne-800/85 p-3.5 rounded-2xl border border-eucalyptus-200/80 dark:border-nocturne-700">
+              <div class="w-9 h-9 rounded-xl bg-eucalyptus-100 dark:bg-nocturne-700 text-pine-800 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 border border-eucalyptus-200 dark:border-nocturne-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <h2 id="vp1Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">30-Second Guided Voice Note</h2>
+                <p id="vp1Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Computes fundamental pitch (Hz), jitter, shimmer, and vocal strain severity.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5 bg-linen-50/90 dark:bg-nocturne-800/85 p-3.5 rounded-2xl border border-eucalyptus-200/80 dark:border-nocturne-700">
+              <div class="w-9 h-9 rounded-xl bg-eucalyptus-100 dark:bg-nocturne-700 text-pine-800 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 border border-eucalyptus-200 dark:border-nocturne-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <div>
+                <h2 id="vp2Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">Your Own Personal Baseline</h2>
+                <p id="vp2Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Compares changes against your own voice over time—never a generic cut-off.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5 bg-linen-50/90 dark:bg-nocturne-800/85 p-3.5 rounded-2xl border border-eucalyptus-200/80 dark:border-nocturne-700">
+              <div class="w-9 h-9 rounded-xl bg-amber-100/80 dark:bg-nocturne-700 text-terracotta-700 dark:text-terracotta-400 flex items-center justify-center shrink-0 mt-0.5 border border-amber-200/80 dark:border-nocturne-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+              </div>
+              <div>
+                <h2 id="vp3Title" class="text-sm sm:text-base font-semibold text-pine-900 dark:text-ivory-100">Spoken & Written in Local Languages</h2>
+                <p id="vp3Desc" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300">Carries your chosen language, theme, and large-text setting straight into the check-up app.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Sign-In Card Connected to index.html -->
+      <section class="lg:col-span-6 order-1 lg:order-2">
+        <div class="bg-linen-50/95 dark:bg-nocturne-900/95 backdrop-blur-md rounded-3xl border border-linen-200 dark:border-nocturne-700 shadow-xl shadow-pine-900/5 dark:shadow-black/40 p-6 sm:p-8 lg:p-10">
+
+          <!-- Inline Notification Banner -->
+          <div id="statusBanner" class="hidden mb-5 rounded-2xl p-4 text-sm font-medium border flex items-start gap-3" role="status" aria-live="polite">
+            <svg id="statusIcon" class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"></svg>
+            <div class="flex-1" id="statusText"></div>
+            <button type="button" onclick="hideBanner()" class="text-xs font-semibold underline opacity-80 hover:opacity-100">Dismiss</button>
+          </div>
+
+          <div id="signInContainer">
+            <div class="mb-6">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="welcomeHeading" class="text-2xl sm:text-3xl font-bold text-pine-900 dark:text-ivory-100">Welcome!</h2>
+                <span id="savedPrefsBadge" class="hidden text-xs font-semibold text-terracotta-700 dark:text-terracotta-400 bg-amber-50 dark:bg-nocturne-800 border border-amber-200 dark:border-nocturne-600 px-2.5 py-1 rounded-full">
+                  Preferences Restored
+                </span>
+              </div>
+              <p id="welcomeSubheading" class="text-base text-slateink-700 dark:text-ivory-300 mt-1.5">Sign in to your Individual account to open your voice check-up.</p>
+            </div>
+
+            <div id="individualModeBadge" class="mb-5 px-4 py-3 rounded-2xl bg-eucalyptus-100/80 dark:bg-nocturne-800 border border-eucalyptus-200 dark:border-nocturne-600 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-pine-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span id="individualBadgeText" class="text-xs sm:text-sm font-semibold text-pine-900 dark:text-ivory-100">
+                  Individual
+                </span>
+              </div>
+              <span class="text-xs font-semibold text-terracotta-700 dark:text-terracotta-400 bg-amber-50 dark:bg-nocturne-900 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-nocturne-600 shrink-0">
+                Free Forever
+              </span>
+            </div>
+
+            <form id="signInForm" onsubmit="handleSignIn(event)" class="space-y-5" novalidate>
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label id="usernameLabel" for="usernameInput" class="block text-base font-semibold text-pine-900 dark:text-ivory-100">
+                    Username
+                  </label>
+                  <button type="button" id="toggleAuthModeBtn" onclick="toggleAuthMode()"
+                    class="text-xs sm:text-sm font-semibold text-terracotta-700 dark:text-terracotta-400 hover:text-terracotta-600 underline py-1 px-2.5 rounded-xl bg-amber-50 dark:bg-nocturne-800 hover:bg-amber-100/80 dark:hover:bg-nocturne-700 border border-amber-200 dark:border-nocturne-600 transition-all">
+                    Need an account? Register
+                  </button>
+                </div>
+                <input id="usernameInput" name="usernameInput" type="text" autocomplete="username" placeholder="Enter your username" required
+                  class="w-full px-4 py-3.5 text-base rounded-2xl border border-linen-200 dark:border-nocturne-600 bg-white dark:bg-nocturne-800 text-slateink-900 dark:text-ivory-100 placeholder-slate-400 dark:placeholder-ivory-300/50 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 focus:border-pine-600 transition-all" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label for="passwordInput" id="passwordLabel" class="block text-base font-semibold text-pine-900 dark:text-ivory-100">
+                    Password
+                  </label>
+                  <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
+                    class="text-xs sm:text-sm font-semibold text-pine-800 dark:text-emerald-300 hover:underline py-1 px-2.5 rounded-xl bg-eucalyptus-100/80 dark:bg-nocturne-800 border border-eucalyptus-200 dark:border-nocturne-600 transition-all">
+                    Show
+                  </button>
+                </div>
+                <input id="passwordInput" name="passwordInput" type="password" autocomplete="current-password" placeholder="Enter your password" required
+                  class="w-full px-4 py-3.5 text-base font-medium rounded-2xl border border-linen-200 dark:border-nocturne-600 bg-white dark:bg-nocturne-800 text-slateink-900 dark:text-ivory-100 placeholder-slate-400 dark:placeholder-ivory-300/50 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 focus:border-pine-600 transition-all" />
+              </div>
+
+              <div id="confirmPasswordSection" class="hidden">
+                <label for="confirmPasswordInput" id="confirmPasswordLabel" class="block text-base font-semibold text-pine-900 dark:text-ivory-100 mb-2">
+                  Confirm Password
+                </label>
+                <input id="confirmPasswordInput" name="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Re-enter your password"
+                  class="w-full px-4 py-3.5 text-base font-medium rounded-2xl border border-linen-200 dark:border-nocturne-600 bg-white dark:bg-nocturne-800 text-slateink-900 dark:text-ivory-100 placeholder-slate-400 dark:placeholder-ivory-300/50 focus:outline-none focus:ring-2 focus:ring-pine-600 dark:focus:ring-emerald-400 focus:border-pine-600 transition-all" />
+              </div>
+
+              <label class="flex items-start gap-3 p-3 rounded-2xl bg-linen-100/80 dark:bg-nocturne-800/80 border border-linen-200 dark:border-nocturne-700 cursor-pointer select-none">
+                <input id="consentCheck" type="checkbox" checked class="mt-1 w-5 h-5 rounded-md text-pine-600 border-linen-200 dark:border-nocturne-600 focus:ring-pine-600 shrink-0" />
+                <span id="consentText" class="text-xs sm:text-sm text-slateink-700 dark:text-ivory-300 leading-snug">
+                  I consent to voice feature analysis. Raw audio is never stored permanently.
+                </span>
+              </label>
+
+              <button type="submit" id="signInBtn"
+                class="w-full py-4 px-6 rounded-2xl bg-pine-800 dark:bg-[#347C5E] hover:bg-pine-700 dark:hover:bg-[#469A76] active:bg-pine-900 text-linen-50 font-bold text-base sm:text-lg shadow-md shadow-pine-900/15 dark:shadow-black/30 transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-pine-500/40">
+                <span id="signInBtnText">Sign In</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </button>
+            </form>
+
+            <div class="relative my-6">
+              <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                <div class="w-full border-t border-linen-200 dark:border-nocturne-700"></div>
+              </div>
+              <div class="relative flex justify-center text-xs uppercase tracking-wider font-semibold">
+                <span class="bg-linen-50 dark:bg-nocturne-900 px-3 text-slateink-700 dark:text-ivory-300">Offline / Demo Quick Access</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="loginAsDemo()"
+              class="w-full py-3.5 px-5 rounded-2xl bg-eucalyptus-100 dark:bg-nocturne-800 hover:bg-eucalyptus-200/80 dark:hover:bg-nocturne-700 border border-eucalyptus-200 dark:border-nocturne-600 text-pine-900 dark:text-ivory-100 font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-pine-600">
+              <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500 dark:bg-terracotta-400"></span>
+              <span id="demoBtnText">Continue as Demo User (Instant Preview)</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="w-full border-t border-linen-200 dark:border-nocturne-700 bg-linen-100/85 dark:bg-nocturne-950/90 backdrop-blur-sm py-5 px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+      <div class="flex items-center gap-2.5 text-pine-900 dark:text-ivory-100">
+        <svg class="w-5 h-5 text-pine-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <p id="privacyFooterText" class="text-xs sm:text-sm font-medium text-slateink-800 dark:text-ivory-300">
+          <strong>Privacy by design:</strong> Audio stays on your phone. Only numeric voice features are stored with consent. Screening aid, not a diagnosis.
+        </p>
+      </div>
+      <span class="text-xs font-semibold text-pine-800 dark:text-emerald-300 shrink-0">
+        Eco de Salud • Track 01: Voice as a Vital Sign
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'eco_de_salud_prefs_v1';
+    const USERS_STORAGE_KEY = 'eco_de_salud_users_v1';
+    const CHECKUP_APP_URL = 'index.html';
+
+    let currentLang = 'en';
+    const currentRole = 'individual';
+    let currentAuthMethod = 'password';
+    let isRegisterMode = false;
+    let largeTextEnabled = false;
+    let currentTheme = 'light';
+
+    const auraCanvas = document.getElementById('acousticAuraCanvas');
+    const auraCtx = auraCanvas ? auraCanvas.getContext('2d') : null;
+    let auraPhase = 0;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function resizeAuraCanvas() {
+      if (!auraCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = 140;
+      auraCanvas.width = Math.floor(width * dpr);
+      auraCanvas.height = Math.floor(height * dpr);
+      if (auraCtx) auraCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderAcousticAura() {
+      if (!auraCanvas || !auraCtx) return;
+      const w = window.innerWidth;
+      const h = 140;
+      auraCtx.clearRect(0, 0, w, h);
+
+      const isDark = currentTheme === 'dark';
+      auraCtx.beginPath();
+      for (let x = 0; x <= w; x += 18) {
+        const y = 34 + Math.sin(x * 0.0045 + auraPhase) * 10 + Math.cos(x * 0.011 - auraPhase * 0.7) * 3.5;
+        if (x === 0) auraCtx.moveTo(x, y);
+        else auraCtx.lineTo(x, y);
+      }
+      auraCtx.strokeStyle = isDark ? 'rgba(70, 154, 118, 0.22)' : 'rgba(64, 145, 108, 0.16)';
+      auraCtx.lineWidth = 1.6;
+      auraCtx.stroke();
+
+      auraCtx.beginPath();
+      for (let x = 0; x <= w; x += 22) {
+        const y = 46 + Math.cos(x * 0.0038 - auraPhase * 0.85) * 7;
+        if (x === 0) auraCtx.moveTo(x, y);
+        else auraCtx.lineTo(x, y);
+      }
+      auraCtx.strokeStyle = isDark ? 'rgba(224, 130, 80, 0.16)' : 'rgba(200, 109, 59, 0.12)';
+      auraCtx.lineWidth = 1.3;
+      auraCtx.stroke();
+
+      if (!prefersReducedMotion) {
+        auraPhase += 0.014;
+        requestAnimationFrame(renderAcousticAura);
+      }
+    }
+
+    window.addEventListener('resize', resizeAuraCanvas);
+    resizeAuraCanvas();
+    renderAcousticAura();
+
+    const translations = {
+      en: {
+        headerTagline: 'Echo of health — 30-second voice check-up',
+        wavePrompt: '“Say ‘aaah’ and count 1 to 20 for 30 seconds”',
+        heroTitle: 'Spot early health changes with a simple 30-second voice check-up.',
+        heroSubtitle: 'Built for personal 30-second voice check-ups and 30-day baseline tracking from any phone.',
+        vp1Title: '30-Second Guided Voice Note',
+        vp1Desc: 'Computes fundamental pitch (Hz), jitter, shimmer, and vocal strain severity.',
+        vp2Title: 'Your Own Personal Baseline',
+        vp2Desc: 'Compares changes against your own voice over time—never a generic cut-off.',
+        vp3Title: 'Spoken & Written in Local Languages',
+        vp3Desc: 'Carries your chosen language, theme, and large-text setting straight into the check-up app.',
+        welcomeHeading: 'Welcome!',
+        welcomeSubheading: 'Sign in to your Individual account to open your voice check-up.',
+        individualBadgeText: 'Individual',
+        consentText: 'I consent to voice feature analysis. Raw audio is never stored permanently.',
+        signInBtnText: 'Sign In',
+        demoBtnText: 'Continue as Demo User (Instant Preview)',
+        privacyFooterText: '<strong>Privacy by design:</strong> Audio stays on your phone. Only numeric voice features are stored with consent. Screening aid, not a diagnosis.'
+      },
+      hi: {
+        headerTagline: 'स्वास्थ्य की गूँज — 30-सेकंड की आवाज़ जाँच',
+        wavePrompt: '“30 सेकंड के लिए ‘आऽऽ’ बोलें और 1 से 20 तक गिनें”',
+        heroTitle: 'सिर्फ 30 सेकंड की आवाज़ जाँच से स्वास्थ्य में शुरुआती बदलाव पहचानें।',
+        heroSubtitle: 'किसी भी फोन से 30-सेकंड की आवाज़ जाँच और अपने व्यक्तिगत बेसलाइन के लिए आसान स्वास्थ्य जाँच।',
+        vp1Title: '30-सेकंड की सरल वॉइस जाँच',
+        vp1Desc: 'आवाज़ की पिच (Hz), जिटर, शिमर और तनाव स्कोर को मापता है।',
+        vp2Title: 'आपका अपना व्यक्तिगत बेसलाइन',
+        vp2Desc: 'आपकी आज की आवाज़ की तुलना आपकी अपनी पिछली आवाज़ से करता है।',
+        vp3Title: 'स्थानीय भाषाओं में बोलकर और लिखकर सलाह',
+        vp3Desc: 'आपकी भाषा, थीम और बड़े अक्षरों की पसंद अगले पेज पर अपने आप लागू रहती है।',
+        welcomeHeading: 'Welcome! स्वागत है',
+        welcomeSubheading: 'आवाज़ जाँच शुरू करने के लिए अपने Individual खाते में साइन इन करें।',
+        individualBadgeText: 'Individual',
+        consentText: 'मैं आवाज़ की विशेषताओं के विश्लेषण की सहमति देता/देती हूँ। रिकॉर्डिंग स्थायी रूप से सेव नहीं होती।',
+        signInBtnText: 'साइन इन करें',
+        demoBtnText: 'डेमो यूज़र के रूप में आगे बढ़ें',
+        privacyFooterText: '<strong>गोपनीयता सर्वोपरि:</strong> ऑडियो आपके फोन पर ही रहता है। केवल संख्यात्मक संकेत सहमति से सुरक्षित रखे जाते हैं। यह एक स्क्रीनिंग सहायता है, निदान नहीं।'
+      },
+      ta: {
+        headerTagline: 'ஆரோக்கியத்தின் எதிரொலி — 30-வினாடி குரல் பரிசோதனை',
+        wavePrompt: '“30 வினாடிகளுக்கு ‘ஆஆஆ’ என்று சொல்லி 1 முதல் 20 வரை எண்ணவும்”',
+        heroTitle: '30-வினாடி குரல் பரிசோதனை மூலம் ஆரம்பகால உடல்நல மாற்றங்களை கண்டறியுங்கள்.',
+        heroSubtitle: 'எந்த மொபைலிலிருந்தும் 30-வினாடி குரல் பரிசோதனை மற்றும் உங்கள் தனிப்பட்ட அடிப்படை அளவிற்கான எளிய சேவை.',
+        vp1Title: '30-வினாடி வழிகாட்டப்பட்ட குரல் பதிவு',
+        vp1Desc: 'குரல் சுருதி (Hz), ஜிட்டர், ஷிம்மர் மற்றும் குரல் அழுத்த அளவை அளவிடுகிறது.',
+        vp2Title: 'உங்கள் தனிப்பட்ட அடிப்படை அளவு',
+        vp2Desc: 'உங்கள் தற்போதைய குரலை உங்கள் முந்தைய குரலுடன் ஒப்பிட்டு கண்காணிக்கிறது.',
+        vp3Title: 'உள்ளூர் மொழிகளில் குரல் மற்றும் எழுத்து வழிகாட்டுதல்',
+        vp3Desc: 'உங்கள் மொழி, தீம் மற்றும் பெரிய எழுத்து தேர்வுகள் அடுத்த பக்கத்திலும் நினைவில் இருக்கும்.',
+        welcomeHeading: 'Welcome! நல்வரவு',
+        welcomeSubheading: 'குரல் பரிசோதனையைத் தொடங்க உங்கள் Individual கணக்கில் உள்நுழையவும்.',
+        individualBadgeText: 'Individual',
+        consentText: 'குரல் அம்சங்களை ஆய்வு செய்ய சம்மதிக்கிறேன். ஒலிப்பதிவு நிரந்தரமாக சேமிக்கப்படாது.',
+        signInBtnText: 'உள்நுழையவும்',
+        demoBtnText: 'டெமோ பயனராகத் தொடரவும்',
+        privacyFooterText: '<strong>தனியுரிமை பாதுகாப்பு:</strong> ஆடியோ உங்கள் தொலைபேசியிலேயே இருக்கும். இது ஒரு ஆரம்பகட்ட பரிசோதனை உதவி மட்டுமே, மருத்துவ நோயறிதல் அல்ல.'
+      }
+    };
+
+    function loadSavedPreferences() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const prefs = JSON.parse(raw);
+        if (prefs.lang && translations[prefs.lang]) currentLang = prefs.lang;
+        if (typeof prefs.largeText === 'boolean') largeTextEnabled = prefs.largeText;
+        if (prefs.theme === 'dark' || prefs.theme === 'light') currentTheme = prefs.theme;
+
+        const badge = document.getElementById('savedPrefsBadge');
+        if (badge) badge.classList.remove('hidden');
+      } catch (_) {}
+    }
+
+    function savePreferences(activeUser = null) {
+      try {
+        const existingRaw = localStorage.getItem(STORAGE_KEY);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...existing,
+          lang: currentLang,
+          role: currentRole,
+          authMethod: currentAuthMethod,
+          largeText: largeTextEnabled,
+          theme: currentTheme,
+          username: activeUser !== null ? activeUser : (existing.username || '')
+        }));
+      } catch (_) {}
+    }
+
+    function applyTheme() {
+      const isDark = currentTheme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+
+      const btn = document.getElementById('themeToggleBtn');
+      const label = document.getElementById('themeToggleLabel');
+      const icon = document.getElementById('themeIcon');
+
+      if (btn) btn.setAttribute('aria-pressed', String(isDark));
+      if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      if (icon) {
+        icon.innerHTML = isDark
+          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />'
+          : '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />';
+      }
+
+      if (prefersReducedMotion) renderAcousticAura();
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      savePreferences();
+    }
+
+    function applyTextSize() {
+      document.documentElement.classList.toggle('text-large', largeTextEnabled);
+      const btn = document.getElementById('textSizeBtn');
+      const indicator = document.getElementById('textSizeIndicator');
+      const label = document.getElementById('textSizeLabel');
+
+      btn.setAttribute('aria-pressed', String(largeTextEnabled));
+      if (largeTextEnabled) {
+        btn.classList.add('bg-pine-800', 'dark:bg-[#347C5E]', 'text-linen-50', 'border-pine-800', 'dark:border-[#469A76]');
+        btn.classList.remove('bg-linen-100', 'dark:bg-nocturne-800', 'text-slateink-900', 'dark:text-ivory-100', 'border-linen-200', 'dark:border-nocturne-600');
+        indicator.classList.remove('text-pine-800', 'dark:text-emerald-300');
+        indicator.classList.add('text-linen-50');
+        label.classList.remove('text-pine-800', 'dark:text-ivory-200');
+        label.classList.add('text-linen-50');
+        indicator.textContent = 'A';
+        label.textContent = 'Normal Text';
+      } else {
+        btn.classList.remove('bg-pine-800', 'dark:bg-[#347C5E]', 'text-linen-50', 'border-pine-800', 'dark:border-[#469A76]');
+        btn.classList.add('bg-linen-100', 'dark:bg-nocturne-800', 'text-slateink-900', 'dark:text-ivory-100', 'border-linen-200', 'dark:border-nocturne-600');
+        indicator.classList.add('text-pine-800', 'dark:text-emerald-300');
+        indicator.classList.remove('text-linen-50');
+        label.classList.add('text-pine-800', 'dark:text-ivory-200');
+        label.classList.remove('text-linen-50');
+        indicator.textContent = 'A+';
+        label.textContent = 'Larger Text';
+      }
+    }
+
+    function toggleTextSize() {
+      largeTextEnabled = !largeTextEnabled;
+      applyTextSize();
+      savePreferences();
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const dict = translations[lang] || translations.en;
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) {
+          btn.classList.add('bg-pine-800', 'dark:bg-[#347C5E]', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slateink-800', 'dark:text-ivory-200', 'hover:bg-linen-200/70', 'dark:hover:bg-nocturne-700');
+        } else {
+          btn.classList.remove('bg-pine-800', 'dark:bg-[#347C5E]', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slateink-800', 'dark:text-ivory-200', 'hover:bg-linen-200/70', 'dark:hover:bg-nocturne-700');
+        }
+      });
+
+      document.getElementById('headerTagline').textContent = dict.headerTagline;
+      document.getElementById('wavePrompt').textContent = dict.wavePrompt;
+      document.getElementById('heroTitle').textContent = dict.heroTitle;
+      document.getElementById('heroSubtitle').textContent = dict.heroSubtitle;
+      document.getElementById('vp1Title').textContent = dict.vp1Title;
+      document.getElementById('vp1Desc').textContent = dict.vp1Desc;
+      document.getElementById('vp2Title').textContent = dict.vp2Title;
+      document.getElementById('vp2Desc').textContent = dict.vp2Desc;
+      document.getElementById('vp3Title').textContent = dict.vp3Title;
+      document.getElementById('vp3Desc').textContent = dict.vp3Desc;
+      document.getElementById('welcomeHeading').textContent = dict.welcomeHeading;
+      document.getElementById('welcomeSubheading').textContent = dict.welcomeSubheading;
+      document.getElementById('individualBadgeText').textContent = dict.individualBadgeText;
+      document.getElementById('consentText').textContent = dict.consentText;
+      document.getElementById('signInBtnText').textContent = isRegisterMode ? 'Register & Sign In' : dict.signInBtnText;
+      document.getElementById('demoBtnText').textContent = dict.demoBtnText;
+      document.getElementById('privacyFooterText').innerHTML = dict.privacyFooterText;
+
+      savePreferences();
+    }
+
+    function loadRegisteredUsers() {
+      try {
+        const raw = localStorage.getItem(USERS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveRegisteredUsers(usersMap) {
+      try {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersMap));
+      } catch (_) {}
+    }
+
+    async function hashPasswordValue(secret) {
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        const bytes = new TextEncoder().encode(secret);
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+      return btoa(unescape(encodeURIComponent(secret)));
+    }
+
+    function setAuthMode(register) {
+      isRegisterMode = Boolean(register);
+      const toggleBtn = document.getElementById('toggleAuthModeBtn');
+      const confirmSection = document.getElementById('confirmPasswordSection');
+      const passwordInput = document.getElementById('passwordInput');
+      const confirmInput = document.getElementById('confirmPasswordInput');
+      const btnText = document.getElementById('signInBtnText');
+
+      if (isRegisterMode) {
+        if (toggleBtn) toggleBtn.textContent = 'Have an account? Sign In';
+        if (confirmSection) confirmSection.classList.remove('hidden');
+        if (passwordInput) passwordInput.setAttribute('autocomplete', 'new-password');
+        if (confirmInput) confirmInput.value = '';
+        if (btnText) btnText.textContent = 'Register & Sign In';
+      } else {
+        if (toggleBtn) toggleBtn.textContent = 'Need an account? Register';
+        if (confirmSection) confirmSection.classList.add('hidden');
+        if (passwordInput) passwordInput.setAttribute('autocomplete', 'current-password');
+        if (confirmInput) confirmInput.value = '';
+        if (btnText) btnText.textContent = (translations[currentLang] || translations.en).signInBtnText;
+      }
+    }
+
+    function toggleAuthMode() {
+      hideBanner();
+      setAuthMode(!isRegisterMode);
+    }
+
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('passwordInput');
+      const confirmInput = document.getElementById('confirmPasswordInput');
+      const toggleBtn = document.getElementById('togglePasswordBtn');
+      if (!pwdInput || !toggleBtn) return;
+      const makeVisible = pwdInput.type === 'password';
+      pwdInput.type = makeVisible ? 'text' : 'password';
+      if (confirmInput) confirmInput.type = makeVisible ? 'text' : 'password';
+      toggleBtn.textContent = makeVisible ? 'Hide' : 'Show';
+    }
+
+    function proceedToCheckupApp(username) {
+      savePreferences(username);
+      showBanner('success', `Signed in as <strong>${username}</strong>. Opening Voice Check-Up...`);
+      setTimeout(() => {
+        window.location.href = CHECKUP_APP_URL;
+      }, 350);
+    }
+
+    async function handleSignIn(e) {
+      e.preventDefault();
+      if (!document.getElementById('consentCheck').checked) {
+        showBanner('warning', 'Please confirm privacy consent before signing in.');
+        return;
+      }
+
+      const usernameInput = document.getElementById('usernameInput');
+      const passwordInput = document.getElementById('passwordInput');
+      const confirmInput = document.getElementById('confirmPasswordInput');
+
+      const usernameVal = usernameInput.value.trim();
+      const passwordVal = passwordInput.value;
+      const confirmVal = confirmInput ? confirmInput.value : '';
+
+      if (!usernameVal) {
+        showBanner('warning', 'Please enter your username—or tap "Continue as Demo User".');
+        usernameInput.focus();
+        return;
+      }
+
+      if (!passwordVal) {
+        showBanner('warning', 'Please enter your password.');
+        passwordInput.focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById('signInBtn');
+      submitBtn.disabled = true;
+
+      try {
+        const userKey = usernameVal.toLowerCase();
+        const users = loadRegisteredUsers();
+        const passwordHash = await hashPasswordValue(passwordVal);
+
+        if (isRegisterMode) {
+          if (passwordVal.length < 4) {
+            showBanner('warning', 'Please choose a password with at least 4 characters.');
+            passwordInput.focus();
+            return;
+          }
+          if (passwordVal !== confirmVal) {
+            showBanner('warning', 'Passwords do not match.');
+            confirmInput.focus();
+            return;
+          }
+          if (users[userKey]) {
+            showBanner('warning', `Username <strong>${usernameVal}</strong> is already registered. Switch to Sign In or choose a different username.`);
+            return;
+          }
+
+          users[userKey] = {
+            username: usernameVal,
+            passwordHash,
+            createdAt: Date.now()
+          };
+          saveRegisteredUsers(users);
+          proceedToCheckupApp(usernameVal);
+          return;
+        }
+
+        const existingUser = users[userKey];
+        if (!existingUser) {
+          showBanner('warning', `No registered account found for <strong>${usernameVal}</strong>. Click <strong>Need an account? Register</strong> to create one.`);
+          return;
+        }
+        if (existingUser.passwordHash !== passwordHash) {
+          showBanner('warning', 'Incorrect password. Please try again.');
+          passwordInput.focus();
+          return;
+        }
+
+        proceedToCheckupApp(existingUser.username || usernameVal);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function loginAsDemo() {
+      proceedToCheckupApp('Demo User');
+    }
+
+    function showBanner(type, htmlMessage) {
+      const banner = document.getElementById('statusBanner');
+      const text = document.getElementById('statusText');
+      const icon = document.getElementById('statusIcon');
+
+      banner.className = 'mb-5 rounded-2xl p-4 text-sm font-medium border flex items-start gap-3';
+      if (type === 'success') {
+        banner.classList.add('bg-eucalyptus-100', 'dark:bg-nocturne-800', 'border-eucalyptus-200', 'dark:border-emerald-700', 'text-pine-900', 'dark:text-ivory-100');
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />';
+      } else if (type === 'warning') {
+        banner.classList.add('bg-amber-50', 'dark:bg-nocturne-800', 'border-amber-200', 'dark:border-amber-700', 'text-terracotta-700', 'dark:text-terracotta-400');
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />';
+      } else {
+        banner.classList.add('bg-linen-100', 'dark:bg-nocturne-800', 'border-linen-200', 'dark:border-nocturne-600', 'text-pine-900', 'dark:text-ivory-100');
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />';
+      }
+
+      text.innerHTML = htmlMessage;
+      banner.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    loadSavedPreferences();
+    applyTheme();
+    applyTextSize();
+    setLanguage(currentLang);
+  </script>
+</body>
+</html>

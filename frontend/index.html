@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,41 +7,114 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
 </head>
-<body>
-  <main class="container">
-    <header>
-      <h1>Eco de Salud</h1>
-      <p class="subtitle">30-Second Voice Vital Sign Check</p>
-      <select id="languageSelect">
-        <option value="English">English</option>
-        <option value="Hindi">Hindi</option>
-        <option value="Tamil">Tamil</option>
-      </select>
-    </header>
+<body data-api-base="http://127.0.0.1:8000">
+  <!-- Dynamic Botanical & Acoustic Background Layer (matches Sign-In page) -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb-pine"></div>
+    <div class="ambient-orb-terracotta"></div>
+    <div class="ambient-grid"></div>
+  </div>
 
-    <section class="card">
+  <!-- Sticky Top Navigation Bar (matches Sign-In page) -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-link">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18" />
+            <path d="M8 7v10" />
+            <path d="M16 7v10" />
+            <path d="M4 10v4" />
+            <path d="M20 10v4" />
+          </svg>
+        </div>
+        <div class="brand-group">
+          <h1>Eco de Salud</h1>
+          <p class="subtitle">Echo of health — 30-second voice check-up</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" id="themeToggle" aria-pressed="false" aria-label="Switch to Dark Mode">
+          🌙 Dark Mode
+        </button>
+        <button type="button" id="textSizeBtn" aria-pressed="false" title="Enlarge all text in one tap">
+          <strong>A+</strong> Larger Text
+        </button>
+        <select id="languageSelect" aria-label="Language">
+          <option value="English">English</option>
+          <option value="Hindi">हिन्दी (Hindi)</option>
+          <option value="Tamil">தமிழ் (Tamil)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card record-card">
+      <div class="card-badges">
+        <span class="pill-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Voice as a Vital Sign
+        </span>
+        <span class="pill-badge pill-secondary" id="baselineBadge">Personal Baseline: -- Hz</span>
+      </div>
+
       <p id="recordingPrompt">Say "aaah" for 5 seconds, then count 1 to 20</p>
       <div id="timerDisplay">00:30</div>
-      <button id="recordBtn">Start Recording</button>
 
-      <div class="upload-fallback" style="margin-top: 14px;">
-        <label for="audioUpload" style="display: block; font-size: 0.9rem; margin-bottom: 6px;">
+      <div class="voice-profile-wrap" style="margin: 0.75rem 0;">
+        <label for="voiceProfileSelect" style="font-weight: 600; margin-right: 0.5rem;">
+          Voice Profile:
+        </label>
+        <select id="voiceProfileSelect" aria-label="Voice Profile">
+          <option value="auto">Auto (65–500 Hz)</option>
+          <option value="male">Male (65–250 Hz)</option>
+          <option value="female">Female (120–450 Hz)</option>
+        </select>
+      </div>
+
+      <label class="baseline-toggle">
+        <input type="checkbox" id="setBaselineCheckbox" />
+        <span>Set this recording as my personal baseline</span>
+      </label>
+
+      <div class="record-stage">
+        <span class="ripple ripple-1" aria-hidden="true"></span>
+        <span class="ripple ripple-2" aria-hidden="true"></span>
+        <span class="ripple ripple-3" aria-hidden="true"></span>
+        <button type="button" id="recordBtn">Start Recording</button>
+      </div>
+
+      <div class="wave-wrap hidden" id="waveWrap">
+        <canvas id="waveCanvas" width="560" height="84" aria-label="Live voice waveform"></canvas>
+      </div>
+
+      <div class="upload-fallback">
+        <label for="audioUpload">
           Or upload a .wav file (noisy room fallback):
         </label>
         <input type="file" id="audioUpload" accept="audio/*" />
       </div>
 
-      <div id="loadingState" class="hidden">Analyzing your voice...</div>
+      <div id="loadingState" class="hidden" role="status">Analyzing your voice...</div>
     </section>
 
     <section id="resultSection" class="card hidden">
       <div class="result-header">
         <span id="statusBadge" class="badge">GREEN</span>
-        <button id="speakBtn">🔊 Speak Advice</button>
+        <button type="button" id="speakBtn">🔊 Speak Advice</button>
       </div>
-      <p id="adviceText"></p>
+
+      <div class="advice-wrap" id="adviceWrap">
+        <span class="voice-wave" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <p id="adviceText" aria-live="polite"></p>
+      </div>
 
       <div class="metrics">
+        <div><span>Severity</span><strong id="severityVal">--</strong> / 100</div>
         <div><span>Pitch</span><strong id="pitchVal">--</strong> Hz</div>
         <div><span>Jitter</span><strong id="jitterVal">--</strong> %</div>
         <div><span>Shimmer</span><strong id="shimmerVal">--</strong> %</div>
@@ -51,12 +124,24 @@
         <canvas id="trendChart"></canvas>
       </div>
     </section>
-
-    <footer class="disclaimer">
-      Screening aid only, not a medical diagnosis.
-    </footer>
   </main>
 
+  <footer class="disclaimer">
+    <div class="footer-inner">
+      <span>
+        <strong>Privacy by design:</strong> Audio stays on your phone. Only numeric voice features are stored with consent. Screening aid only, not a medical diagnosis.
+      </span>
+      <span class="footer-track">Eco de Salud • Track 01: Voice as a Vital Sign</span>
+    </div>
+  </footer>
+
+  <script>
+    window.ECO_API_BASE =
+      window.location.protocol.startsWith("http") &&
+      (window.location.port === "8000" || window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost")
+        ? (window.location.port === "8000" ? window.location.origin : "http://127.0.0.1:8000")
+        : document.body.dataset.apiBase || "http://127.0.0.1:8000";
+  </script>
   <script src="chart.js"></script>
   <script src="mic.js"></script>
 </body>
