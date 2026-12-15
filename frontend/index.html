@@ -3,145 +3,510 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eco de Salud — Voice Check-Up</title>
+  <title>Eco de Salud — Voice Biomarker Check-Up</title>
+  <script>
+    (function () {
+      try {
+        const raw = localStorage.getItem("eco_de_salud_prefs_v1");
+        const prefs = raw ? JSON.parse(raw) : null;
+        if (!prefs || !prefs.username || !prefs.username.trim()) {
+          window.location.replace("/login.html");
+        }
+      } catch (_) {
+        window.location.replace("/login.html");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f7f5;
+      --bg-card: #ffffff;
+      --bg-subtle: #eaf1ed;
+      --text-main: #16261e;
+      --text-muted: #4b6356;
+      --accent-green: #2d6a4f;
+      --accent-green-dark: #1b4332;
+      --accent-amber: #c86d3b;
+      --accent-red: #b91c1c;
+      --border-color: #d5e2db;
+      --ripple-scale: 1;
+    }
+
+    html.dark,
+    html[data-theme="dark"] {
+      --bg-page: #101915;
+      --bg-card: #18241e;
+      --bg-subtle: #203028;
+      --text-main: #edf5f0;
+      --text-muted: #a3bcb0;
+      --accent-green: #347c5e;
+      --accent-green-dark: #469a76;
+      --accent-amber: #e08250;
+      --accent-red: #ef4444;
+      --border-color: #2c4036;
+    }
+
+    html.text-large {
+      font-size: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--accent-green);
+    }
+
+    .brand-sub {
+      margin: 0.15rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .baseline-badge {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--accent-green-dark);
+      font-weight: 600;
+      font-size: 0.85rem;
+      border: 1px solid var(--border-color);
+    }
+
+    button,
+    select,
+    .upload-label {
+      font: inherit;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+
+    .btn-ghost.active-large {
+      border-color: var(--accent-green);
+      background: var(--bg-subtle);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--accent-red);
+      border: 1px solid var(--accent-red);
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .card,
+    .record-card,
+    .result-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .control-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .control-group select {
+      padding: 0.55rem 0.75rem;
+      background: var(--bg-page);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--bg-subtle);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .record-card {
+      text-align: center;
+      position: relative;
+    }
+
+    .prompt-box {
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
+    .timer-display {
+      font-size: 2.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin: 0.5rem 0;
+      color: var(--accent-green);
+    }
+
+    .wave-wrap {
+      margin: 0.75rem auto;
+      max-width: 480px;
+    }
+
+    #waveCanvas {
+      width: 100%;
+      height: 80px;
+      display: block;
+      border-radius: 10px;
+      background: var(--bg-page);
+    }
+
+    .record-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #ffffff;
+      border: none;
+      padding: 0.8rem 1.6rem;
+      font-weight: 600;
+      font-size: 1rem;
+      transform: scale(var(--ripple-scale, 1));
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+
+    .btn-primary.recording {
+      background: var(--accent-red);
+    }
+
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.8rem 1.2rem;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 1.5rem;
+      font-weight: 600;
+      color: var(--accent-green);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .badge.green {
+      background: #2d6a4f;
+    }
+
+    .badge.amber {
+      background: #c86d3b;
+    }
+
+    .badge.red {
+      background: #b91c1c;
+    }
+
+    .badge.calibrating {
+      background: #3b6e8c;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-card {
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .metric-unit {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .advice-wrap {
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--accent-green);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .advice-wrap.speaking {
+      border-left-color: var(--accent-amber);
+    }
+
+    .advice-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .advice-top h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    #adviceText {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .chart-box {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .chart-box h3 {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    .disclaimer-footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+    }
+  </style>
 </head>
-<body data-api-base="http://127.0.0.1:8000">
-  <!-- Dynamic Botanical & Acoustic Background Layer (matches Sign-In page) -->
-  <div class="ambient-backdrop" aria-hidden="true">
-    <div class="ambient-orb-pine"></div>
-    <div class="ambient-orb-terracotta"></div>
-    <div class="ambient-grid"></div>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div>
+        <h1 class="brand-title">Eco de Salud</h1>
+        <p class="brand-sub">30-Second Voice Biomarker &amp; Personal Baseline Check-Up</p>
+      </div>
+      <div class="top-actions">
+        <span id="baselineBadge" class="baseline-badge">Calibrating Baseline: Day 0/3</span>
+        <button id="themeToggle" type="button" class="btn-ghost" aria-pressed="false">🌙 Dark Mode</button>
+        <button id="textSizeBtn" type="button" class="btn-ghost" aria-pressed="false"><strong>A+</strong> Larger Text</button>
+        <button id="resetDataBtn" type="button" class="btn-danger-outline">Reset Data</button>
+        <a href="/login.html" class="btn-ghost">Switch User</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="languageSelect">Guidance Language</label>
+          <select id="languageSelect">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi (हिन्दी)</option>
+            <option value="Tamil">Tamil (தமிழ்)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="voiceProfileSelect">Voice Pitch Range</label>
+          <select id="voiceProfileSelect">
+            <option value="auto">Auto (65–500 Hz)</option>
+            <option value="male">Male (65–250 Hz)</option>
+            <option value="female">Female (120–450 Hz)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row" for="setBaselineCheckbox">
+            <input type="checkbox" id="setBaselineCheckbox" />
+            <span>Save as Personal Baseline Sample</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <div class="prompt-box">
+        <strong>Reading Prompt:</strong> Speak naturally for 10–30 seconds (for example: <em>"Aaah..."</em> for 5 seconds, followed by counting 1 to 10 in your normal voice).
+      </div>
+
+      <div id="timerDisplay" class="timer-display">00:30</div>
+
+      <div id="waveWrap" class="wave-wrap hidden">
+        <canvas id="waveCanvas" width="480" height="80"></canvas>
+      </div>
+
+      <div class="record-actions">
+        <button id="recordBtn" type="button" class="btn-primary">Start Recording</button>
+        <label for="audioUpload" class="upload-label">
+          <span>Upload Audio (.wav / .mp3 / .m4a)</span>
+          <input id="audioUpload" type="file" accept="audio/*" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+    <div id="loadingState" class="loading-state hidden">
+      Analyzing vocal pitch, jitter, and shimmer biomarkers...
+    </div>
+
+    <section id="resultSection" class="result-section hidden">
+      <div class="result-header">
+        <h2 style="margin: 0; font-size: 1.2rem;">Vocal Screening Summary</h2>
+        <span id="statusBadge" class="badge green">GREEN</span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Strain Severity</div>
+          <div class="metric-value"><span id="severityVal">--</span> <span class="metric-unit">/ 100</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Fundamental Pitch</div>
+          <div class="metric-value"><span id="pitchVal">0</span> <span class="metric-unit">Hz</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Jitter (Frequency)</div>
+          <div class="metric-value"><span id="jitterVal">0</span> <span class="metric-unit">%</span></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Shimmer (Amplitude)</div>
+          <div class="metric-value"><span id="shimmerVal">0</span> <span class="metric-unit">%</span></div>
+        </div>
+      </div>
+
+      <div id="adviceWrap" class="advice-wrap">
+        <div class="advice-top">
+          <h3>Personalized Wellness Guidance</h3>
+          <button id="speakBtn" type="button" class="btn-ghost">🔊 Read Aloud</button>
+        </div>
+        <p id="adviceText"></p>
+      </div>
+
+      <div class="chart-box">
+        <h3>30-Day Vocal Biomarker Trend</h3>
+        <div class="chart-canvas-wrap">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <footer class="disclaimer-footer">
+      Privacy by design: audio recordings are deleted immediately after biomarker extraction. Eco de Salud is for vocal wellness screening only and is not a medical diagnosis.
+    </footer>
   </div>
 
-  <!-- Sticky Top Navigation Bar (matches Sign-In page) -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand-link">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v18" />
-            <path d="M8 7v10" />
-            <path d="M16 7v10" />
-            <path d="M4 10v4" />
-            <path d="M20 10v4" />
-          </svg>
-        </div>
-        <div class="brand-group">
-          <h1>Eco de Salud</h1>
-          <p class="subtitle">Echo of health — 30-second voice check-up</p>
-        </div>
-      </div>
-
-      <div class="header-controls">
-        <button type="button" id="themeToggle" aria-pressed="false" aria-label="Switch to Dark Mode">
-          🌙 Dark Mode
-        </button>
-        <button type="button" id="textSizeBtn" aria-pressed="false" title="Enlarge all text in one tap">
-          <strong>A+</strong> Larger Text
-        </button>
-        <select id="languageSelect" aria-label="Language">
-          <option value="English">English</option>
-          <option value="Hindi">हिन्दी (Hindi)</option>
-          <option value="Tamil">தமிழ் (Tamil)</option>
-        </select>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="card record-card">
-      <div class="card-badges">
-        <span class="pill-badge">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          Voice as a Vital Sign
-        </span>
-        <span class="pill-badge pill-secondary" id="baselineBadge">Personal Baseline: -- Hz</span>
-      </div>
-
-      <p id="recordingPrompt">Say "aaah" for 5 seconds, then count 1 to 20</p>
-      <div id="timerDisplay">00:30</div>
-
-      <div class="voice-profile-wrap" style="margin: 0.75rem 0;">
-        <label for="voiceProfileSelect" style="font-weight: 600; margin-right: 0.5rem;">
-          Voice Profile:
-        </label>
-        <select id="voiceProfileSelect" aria-label="Voice Profile">
-          <option value="auto">Auto (65–500 Hz)</option>
-          <option value="male">Male (65–250 Hz)</option>
-          <option value="female">Female (120–450 Hz)</option>
-        </select>
-      </div>
-
-      <label class="baseline-toggle">
-        <input type="checkbox" id="setBaselineCheckbox" />
-        <span>Set this recording as my personal baseline</span>
-      </label>
-
-      <div class="record-stage">
-        <span class="ripple ripple-1" aria-hidden="true"></span>
-        <span class="ripple ripple-2" aria-hidden="true"></span>
-        <span class="ripple ripple-3" aria-hidden="true"></span>
-        <button type="button" id="recordBtn">Start Recording</button>
-      </div>
-
-      <div class="wave-wrap hidden" id="waveWrap">
-        <canvas id="waveCanvas" width="560" height="84" aria-label="Live voice waveform"></canvas>
-      </div>
-
-      <div class="upload-fallback">
-        <label for="audioUpload">
-          Or upload a .wav file (noisy room fallback):
-        </label>
-        <input type="file" id="audioUpload" accept="audio/*" />
-      </div>
-
-      <div id="loadingState" class="hidden" role="status">Analyzing your voice...</div>
-    </section>
-
-    <section id="resultSection" class="card hidden">
-      <div class="result-header">
-        <span id="statusBadge" class="badge">GREEN</span>
-        <button type="button" id="speakBtn">🔊 Speak Advice</button>
-      </div>
-
-      <div class="advice-wrap" id="adviceWrap">
-        <span class="voice-wave" aria-hidden="true">
-          <i></i><i></i><i></i><i></i>
-        </span>
-        <p id="adviceText" aria-live="polite"></p>
-      </div>
-
-      <div class="metrics">
-        <div><span>Severity</span><strong id="severityVal">--</strong> / 100</div>
-        <div><span>Pitch</span><strong id="pitchVal">--</strong> Hz</div>
-        <div><span>Jitter</span><strong id="jitterVal">--</strong> %</div>
-        <div><span>Shimmer</span><strong id="shimmerVal">--</strong> %</div>
-      </div>
-
-      <div class="chart-wrap">
-        <canvas id="trendChart"></canvas>
-      </div>
-    </section>
-  </main>
-
-  <footer class="disclaimer">
-    <div class="footer-inner">
-      <span>
-        <strong>Privacy by design:</strong> Audio stays on your phone. Only numeric voice features are stored with consent. Screening aid only, not a medical diagnosis.
-      </span>
-      <span class="footer-track">Eco de Salud • Track 01: Voice as a Vital Sign</span>
-    </div>
-  </footer>
-
-  <script>
-    window.ECO_API_BASE =
-      window.location.protocol.startsWith("http") &&
-      (window.location.port === "8000" || window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost")
-        ? (window.location.port === "8000" ? window.location.origin : "http://127.0.0.1:8000")
-        : document.body.dataset.apiBase || "http://127.0.0.1:8000";
-  </script>
   <script src="chart.js"></script>
   <script src="mic.js"></script>
 </body>
