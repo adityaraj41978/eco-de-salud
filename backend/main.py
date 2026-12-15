@@ -24,11 +24,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BASELINE_PATH = os.path.join(BASE_DIR, "baseline.json")
 
 DEFAULT_BASELINE = {
-    "baseline_avg": {"pitch_hz": 145.0, "jitter_pct": 0.42, "shimmer_pct": 2.1},
+    "baseline_avg": {"pitch_hz": 145.0, "jitter_pct": 0.45, "shimmer_pct": 2.8},
     "history": [
-        {"day": "Day 1", "pitch_hz": 144.2, "jitter_pct": 0.40, "shimmer_pct": 2.05, "status": "green"},
-        {"day": "Day 2", "pitch_hz": 146.1, "jitter_pct": 0.43, "shimmer_pct": 2.12, "status": "green"},
-        {"day": "Day 3", "pitch_hz": 144.8, "jitter_pct": 0.42, "shimmer_pct": 2.13, "status": "green"},
+        {"day": "Day -3", "pitch_hz": 144.8, "jitter_pct": 0.47, "shimmer_pct": 2.8, "status": "green"},
+        {"day": "Day -2", "pitch_hz": 145.2, "jitter_pct": 0.45, "shimmer_pct": 2.8, "status": "green"},
+        {"day": "Yesterday", "pitch_hz": 145.5, "jitter_pct": 0.44, "shimmer_pct": 2.7, "status": "green"},
     ],
 }
 
@@ -42,30 +42,33 @@ LOW_QUALITY_ADVICE = {
     "English": "The recording had too much background noise or was too quiet to read clearly. Please move to a quieter spot, hold the phone closer, and try again. This is a wellness screening aid, not a medical diagnosis.",
     "Hindi": "रिकॉर्डिंग में पीछे का शोर ज़्यादा था या आवाज़ बहुत धीमी थी। कृपया शांत जगह पर जाएं, फोन को पास रखें और फिर से रिकॉर्ड करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
     "Tamil": "பதிவில் பின்னணி சத்தம் அதிகமாக உள்ளது அல்லது குரல் மிகவும் மெதுவாக உள்ளது. தயவுசெய்து அமைதியான இடத்திற்குச் சென்று, போனை அருகில் வைத்து மீண்டும் பதிவு செய்யவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+    "Telugu": "రికార్డింగ్‌లో బ్యాక్‌గ్రౌండ్ శబ్దం ఎక్కువగా ఉంది లేదా గొంతు చాలా తక్కువగా ఉంది. దయచేసి నిశ్శబ్ద ప్రదేశానికి వెళ్లి, ఫోన్‌ను దగ్గరగా పట్టుకుని మళ్లీ ప్రయత్నించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
 }
 
 FALLBACK_ADVICE = {
     "green": {
-        "English": "Your voice biomarkers are steady and close to your personal 10-day baseline today. No clinic visit is needed right now; keep staying hydrated and check in again tomorrow. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आज आपकी आवाज़ के संकेत आपके 10-दिन के सामान्य स्तर के करीब और स्थिर हैं। अभी डॉक्टर के पास जाने की ज़रूरत नहीं है, पानी पीते रहें और कल फिर जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "இன்று உங்கள் குரல் அளவுகள் உங்கள் வழக்கமான 10-நாள் நிலைக்கு அருகில் சீராக உள்ளன. இப்போது மருத்துவரை அணுகத் தேவையில்லை; நிறைய தண்ணீர் குடித்துவிட்டு நாளை மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "English": "Your voice biomarkers are steady and close to your personal 30-day baseline today. No clinic visit is needed right now; keep staying hydrated and check in again tomorrow. This is a wellness screening aid, not a medical diagnosis.",
+        "Hindi": "आज आपकी आवाज़ के संकेत आपके 30-दिन के सामान्य स्तर के करीब और स्थिर हैं। अभी डॉक्टर के पास जाने की ज़रूरत नहीं है, पानी पीते रहें और कल फिर जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
+        "Tamil": "இன்று உங்கள் குரல் அளவுகள் உங்கள் வழக்கமான 30-நாள் நிலைக்கு அருகில் சீராக உள்ளன. இப்போது மருத்துவரை அணுகத் தேவையில்லை; நிறைய தண்ணீர் குடித்துவிட்டு நாளை மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "Telugu": "ఈరోజు మీ గొంతు సంకేతాలు మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌కు దగ్గరగా మరియు స్థిరంగా ఉన్నాయి. ఇప్పుడు డాక్టర్‌ను కలవాల్సిన అవసరం లేదు; నీరు బాగా తాగి రేపు మళ్లీ పరీక్షించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
     },
     "amber": {
-        "English": "Your voice shows mild changes in stability compared to your personal baseline. Rest your voice, drink warm fluids, and re-check in 24 hours before deciding on a clinic visit. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आपकी आवाज़ की स्थिरता में आपके सामान्य स्तर से हल्का बदलाव दिख रहा है। अपनी आवाज़ को आराम दें, गुनगुना पानी पिएं और 24 घंटे में फिर से जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "உங்கள் வழக்கமான நிலையை விட இன்று குரலில் சிறிய மாற்றம் தெரிகிறது. குரலுக்கு ஓய்வு கொடுத்து, வெதுவெதுப்பான நீர் அருந்தி 24 மணி நேரத்தில் மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "English": "Your voice shows mild changes in stability compared to your personal 30-day baseline. Rest your voice, drink warm fluids, and re-check in 24 hours before deciding on a clinic visit. This is a wellness screening aid, not a medical diagnosis.",
+        "Hindi": "आपकी आवाज़ की स्थिरता में आपके 30-दिन के सामान्य स्तर से हल्का बदलाव दिख रहा है। अपनी आवाज़ को आराम दें, गुनगुना पानी पिएं और 24 घंटे में फिर से जांच करें। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
+        "Tamil": "உங்கள் 30-நாள் வழக்கமான நிலையை விட இன்று குரலில் சிறிய மாற்றம் தெரிகிறது. குரலுக்கு ஓய்வு கொடுத்து, வெதுவெதுப்பான நீர் அருந்தி 24 மணி நேரத்தில் மீண்டும் சரிபார்க்கவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "Telugu": "మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌తో పోలిస్తే మీ గొంతులో స్వల్ప మార్పు కనిపిస్తోంది. గొంతుకు విశ్రాంతి ఇచ్చి, గోరువెచ్చని నీరు తాగి 24 గంటల్లో మళ్లీ పరీక్షించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
     },
     "red": {
-        "English": "Your voice shows noticeable strain and irregular stability compared to your personal baseline. Please rest your voice and schedule a visit with a doctor or clinic soon. This is a wellness screening aid, not a medical diagnosis.",
-        "Hindi": "आपकी आवाज़ में आपके सामान्य स्तर की तुलना में स्पष्ट तनाव और बदलाव दिख रहा है। कृपया आवाज़ को आराम दें और जल्द ही डॉक्टर या क्लिनिक में जांच कराएं। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
-        "Tamil": "உங்கள் வழக்கமான நிலையை விட குரலில் அதிக சோர்வு மற்றும் மாற்றம் தெரிகிறது. தயவுசெய்து குரலுக்கு ஓய்வு கொடுத்து, விரைவில் மருத்துவர் அல்லது மருத்துவமனையை அணுகவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "English": "Your voice shows noticeable strain and irregular stability compared to your personal 30-day baseline. Please rest your voice and schedule a visit with a doctor or clinic soon. This is a wellness screening aid, not a medical diagnosis.",
+        "Hindi": "आपकी आवाज़ में आपके 30-दिन के सामान्य स्तर की तुलना में स्पष्ट तनाव और बदलाव दिख रहा है। कृपया आवाज़ को आराम दें और जल्द ही डॉक्टर या क्लिनिक में जांच कराएं। यह केवल एक स्वास्थ्य जांच सहायक है, चिकित्सकीय निदान नहीं।",
+        "Tamil": "உங்கள் 30-நாள் வழக்கமான நிலையை விட குரலில் அதிக சோர்வு மற்றும் மாற்றம் தெரிகிறது. தயவுசெய்து குரலுக்கு ஓய்வு கொடுத்து, விரைவில் மருத்துவர் அல்லது மருத்துவமனையை அணுகவும். இது ஒரு ஆரோக்கிய பரிசோதனை உதவி மட்டுமே, மருத்துவ நோய் கண்டறிதல் அல்ல.",
+        "Telugu": "మీ 30-రోజుల వ్యక్తిగత బేస్‌లైన్‌తో పోలిస్తే మీ గొంతులో స్పష్టమైన ఒత్తిడి మరియు మార్పు కనిపిస్తోంది. దయచేసి గొంతుకు విశ్రాంతి ఇచ్చి త్వరలో డాక్టర్ లేదా క్లినిక్‌ను సంప్రదించండి. ఇది ఆరోగ్య స్క్రీనింగ్ సహాయం మాత్రమే, వైద్య నిర్ధారణ కాదు.",
     },
 }
 
 
 def extract_voice_features(file_path: str):
     try:
-        # Faster: 8kHz sample rate, max 10 seconds analyzed
         y, sr = librosa.load(file_path, sr=8000, duration=10.0)
         if len(y) < 1024 or float(np.max(np.abs(y))) < 1e-4:
             return {"pitch_hz": 0.0, "jitter_pct": 0.0, "shimmer_pct": 0.0}, True
@@ -131,14 +134,14 @@ async def generate_advice(
 
     prompt = f"""
     You are Eco de Salud, a calm community health-screening assistant (not a doctor).
-    User's personal 10-day baseline: {base}
+    User's personal 30-day baseline: {base}
     Today's voice check: {current}
     Personal drift from baseline: jitter_diff={jitter_diff:+.2f}%, shimmer_diff={shimmer_diff:+.2f}%
     Triage level: {severity.upper()}
     Language: {language}
 
     Write a 2-to-3 sentence plain-language summary strictly in {language} explaining:
-    1. Whether their voice changed compared to their personal baseline and how serious it is.
+    1. Whether their voice changed compared to their personal 30-day baseline and how serious it is.
     2. What to do next: {next_step_rule}
     3. A brief reminder that this is a screening aid, not a medical diagnosis.
 
